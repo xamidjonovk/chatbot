@@ -15,7 +15,8 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    faq_source: Literal["snapshot", "google"] = "snapshot"
+    faq_source: Literal["excel", "snapshot", "google"] = "excel"
+    faq_excel_path: Path = PROJECT_ROOT / "data/artel-faq.xlsx"
     google_sheets_id: str = ""
     google_service_account_file: Path | None = None
     llm_mode: Literal["local", "openrouter"] = "local"

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from openai import AsyncOpenAI
 
 from app.adapters.catalog_rows import SnapshotCatalog
+from app.adapters.excel import ExcelCatalog
 from app.adapters.openrouter import OpenRouterSelector, openrouter_client
 from app.adapters.parameters import load_parameters
 from app.adapters.sheets import SheetsCatalog
@@ -25,6 +26,8 @@ def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = No
                 stack.push_async_callback(reader.close)
                 await reader.get()
                 source = reader
+            elif config.faq_source == "excel":
+                source = ExcelCatalog(PROJECT_ROOT / config.faq_excel_path)
             else:
                 source = SnapshotCatalog(PROJECT_ROOT / "data/faq.json")
 

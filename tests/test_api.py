@@ -135,3 +135,40 @@ def test_profile_passes_provider_extensions_separately():
     }
     with pytest.raises(ValidationError):
         Parameters(max_tokens=32, max_completion_tokens=64)
+
+
+def test_excel_save_updates_answer_without_restart(tmp_path):
+    from shutil import copyfile
+
+    from openpyxl import load_workbook
+
+    from app.settings import PROJECT_ROOT
+
+    path = tmp_path / "faq.xlsx"
+    original = PROJECT_ROOT / "data/artel-faq.xlsx"
+    copyfile(original, path)
+    question = {"question": "HD-316FN necha litr?"}
+    updated = "HD 316FN sig‘imi 243 litr. Mahsulot Eco-Frost tizimiga ega."
+
+    async def run():
+        settings = Settings(_env_file=None, faq_source="excel", faq_excel_path=path)
+        async with asgi_client(create_app(settings)) as client:
+            before = (await client.post("/api/ask", json=question)).json()
+            book = load_workbook(path)
+            book["FAQ"]["G6"] = updated
+            edited = tmp_path / "edited.xlsx"
+            book.save(edited)
+            book.close()
+            edited.replace(path)
+            after = (await client.post("/api/ask", json=question)).json()
+            assert after["answer"] == updated
+            assert after["sources"] == before["sources"]
+            assert after["sources"][0]["cells"] == "FAQ!G6:H6"
+
+            path.write_bytes(b"temporarily incomplete save")
+            unavailable = await client.post("/api/ask", json=question)
+            assert unavailable.status_code == 503
+            copyfile(original, path)
+            assert (await client.post("/api/ask", json=question)).json() == before
+
+    asyncio.run(run())

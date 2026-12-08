@@ -39,7 +39,7 @@ async def ask(data: Question, request: Request) -> AnswerResponse:
     try:
         result = await service.execute(data.question)
     except CatalogUnavailable as exc:
-        raise HTTPException(503, "Google Sheets manbasini o‘qib bo‘lmadi.") from exc
+        raise HTTPException(503, "FAQ manbasini o‘qib bo‘lmadi.") from exc
     except ModelTimedOut as exc:
         raise HTTPException(504, "Model javobi vaqtida kelmadi.") from exc
     except ModelUnavailable as exc:

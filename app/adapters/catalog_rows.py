@@ -17,7 +17,8 @@ HEADER = (
 )
 FAQ_TAB = "FAQ"
 HEADER_ROW = 5
-GOOGLE_RANGE = f"'{FAQ_TAB}'!B{HEADER_ROW}:J500"
+FAQ_LAST_ROW = 500
+GOOGLE_RANGE = f"'{FAQ_TAB}'!B{HEADER_ROW}:J{FAQ_LAST_ROW}"
 
 
 def parse_catalog(values: object) -> Catalog:
