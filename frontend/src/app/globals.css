@@ -9,6 +9,7 @@
   --forest-dark: #154137;
   --mint: #e5f3ec;
   --focus: #157a67;
+  --wrap-width: 1200px;
 }
 
 * {
@@ -60,7 +61,7 @@ a:focus-visible {
 }
 
 .site-header-inner {
-  width: min(100% - 48px, 1176px);
+  width: min(100% - 48px, var(--wrap-width));
   min-height: 76px;
   margin-inline: auto;
   display: flex;
@@ -124,7 +125,7 @@ a:focus-visible {
 }
 
 .workspace {
-  width: min(100% - 48px, 1176px);
+  width: min(100% - 48px, var(--wrap-width));
   margin: 34px auto 40px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 302px;
@@ -556,7 +557,7 @@ a:focus-visible {
 @media (max-width: 700px) {
   .site-header-inner,
   .workspace {
-    width: calc(100% - 28px);
+    width: calc(100% - 32px);
   }
   .site-header-inner {
     min-height: 64px;
@@ -620,6 +621,7 @@ a:focus-visible {
     display: grid;
     align-content: start;
     gap: 4px;
+    height: 100%;
     min-height: 78px;
     padding: 7px 5px 6px;
   }
@@ -697,7 +699,7 @@ a:focus-visible {
   position: fixed;
   z-index: 3;
   top: 10px;
-  left: 12px;
+  left: max(16px, calc((100% - var(--wrap-width)) / 2));
   transform: translateY(calc(-100% - 15px));
   padding: 10px 14px;
   border-radius: 7px;
@@ -707,6 +709,7 @@ a:focus-visible {
 }
 .skip-link:focus {
   transform: translateY(0);
+  outline-color: #c9f3e6;
 }
 
 @media (prefers-reduced-motion: no-preference) {
