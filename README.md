@@ -4,24 +4,15 @@ FastAPI repozitoriy ildizida, Next.js interfeysi `frontend/` papkasida. Yordamch
 
 ## Ishga tushirish
 
-Birinchi terminalda repozitoriy ildizidan FastAPI’ni ishga tushiring.
+Loyiha ildizida bitta buyruqni bajaring.
 
-```text
-uv sync --locked
-uv run --locked uvicorn app.main:create_app --factory --port 8013
+```powershell
+uv run --no-project start.py
 ```
 
-Ikkinchi terminalda Next.js’ni ishga tushiring.
+Skript Python va Node paketlarini tayyorlab, FastAPI’ni 8013-portda va Next.js’ni 3000-portda ishga tushiradi. Ikkalasi tayyor bo‘lganda [chat manzilini](http://127.0.0.1:3000) chiqaradi. **HD-316FN necha litr?** deb so‘rang. Ikkala servisni to‘xtatish uchun terminalda **Ctrl+C** bosing.
 
-```text
-cd frontend
-npm ci
-npm run dev
-```
-
-[Chatni oching](http://localhost:3000) va **HD-316FN necha litr?** deb so‘rang. Javob ostida **Excel katagi**, FAQ IDsi va bosiladigan Artel manbasi chiqadi. FastAPI boshqa manzilda ishlasa, `frontend/env.example`dan `frontend/.env.local` nusxa olib `CHATBOT_API_URL`ni sozlang.
-
-Python 3.11–3.14 va Node.js 22 yoki yangirog‘i ishlaydi. [Swagger UI](http://127.0.0.1:8013/docs)da `POST /api/ask`ga `{"question":"HD-316FN necha litr?"}` yuboring. Standart rejim [data/artel-faq.xlsx](data/artel-faq.xlsx) orqali **243 litr** va `FAQ!G6:H6` manbasini ko‘rsatadi.
+Ishga tushirish uchun `uv`, Python 3.11–3.14 va Node.js 22+ kerak. [Swagger UI](http://127.0.0.1:8013/docs)da `POST /api/ask`ga `{"question":"HD-316FN necha litr?"}` yuboring. Standart rejim [data/artel-faq.xlsx](data/artel-faq.xlsx) orqali **243 litr** va `FAQ!G6:H6` manbasini ko‘rsatadi.
 
 ## Savol kod bo‘ylab qanday o‘tadi?
 

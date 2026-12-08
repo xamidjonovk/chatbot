@@ -21,7 +21,7 @@ app/
   adapters/catalog_rows.py, excel.py, sheets.py, openrouter.py, parameters.py
 data/artel-faq.xlsx, data/faq.json
 profiles/catalog.json, profiles/creative.json
-lab_sdk.py, env.example, pyproject.toml, uv.lock
+lab_sdk.py, start.py, env.example, pyproject.toml, uv.lock
 tests/
 frontend/
   src/app/page.tsx, layout.tsx, globals.css
@@ -74,19 +74,10 @@ Qidiruv `domain` ichida oddiy Python bo‘lsin. `application` qidiruv va javob y
 
 `env.example`da `FAQ_SOURCE=excel`, `FAQ_EXCEL_PATH=data/artel-faq.xlsx`, `LLM_MODE=local`, bo‘sh `OPENROUTER_TOKEN`, yuqoridagi namuna model va `PARAMS_PATH=profiles/catalog.json` bo‘lsin. `frontend/env.example`da `CHATBOT_API_URL=http://127.0.0.1:8013` bo‘lsin. `.env`, `frontend/.env.local`, virtual muhit, `node_modules` va `.next` Git’da kuzatilmasin.
 
-Python uchun loyiha ildizida:
+Loyiha ildizida bitta buyruq bilan ishga tushadigan `start.py` yoz. Shu skript `uv sync --locked`ni, frontend paketlari kerak bo‘lsa `npm ci`ni bajarsin. FastAPI’ni `app.main:create_app` orqali 8013-portda ochsin. API tayyor bo‘lgach Next.js’ni 3000-portda ishga tushirsin va chat manzilini chiqarsin. Ctrl+C bosilganda ikkalasini ham to‘xtatsin.
 
 ```text
-uv sync --locked --python 3.11
-uv run --locked uvicorn app.main:create_app --factory --port 8013
-```
-
-Frontend uchun ikkinchi terminalda:
-
-```text
-cd frontend
-npm ci
-npm run dev
+uv run --no-project start.py
 ```
 
 1. `http://localhost:3000`da `HD-316FN necha litr?` savolini yubor. **243 litr**, `REF-01`, `FAQ!G6:H6` va ochiladigan rasmiy Artel havolasi chiqsin. `C2600 da HEPA filtr bormi?` uchun `VAC-02`, `TC100P siqish taymeri qancha?` uchun `WAS-01` chiqsin.
