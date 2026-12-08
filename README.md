@@ -1,15 +1,23 @@
 # Codify · 33-dars: Artel servis yordamchisi
 
-Loyiha [lesson33-sheets](lesson33-sheets/) papkasida. Python dasturi o‘quv FAQ jadvali bo‘yicha savolni qidiradi va javobga rasmiy manbani biriktiradi. Namuna Artel’ning ochiq mahsulot ma’lumotlaridan tuzilgan.
+Python loyihasi repozitoriy ildizida. Yordamchi Artel’ning ochiq mahsulot ma’lumotlaridan tuzilgan o‘quv FAQ jadvalini qidiradi va javob bilan manbani qaytaradi.
 
 ```text
-cd lesson33-sheets
-uv sync --locked --python 3.11
+uv sync --locked
 uv run --locked uvicorn app.main:create_app --factory --port 8013
 ```
 
-[Swagger UI](http://127.0.0.1:8013/docs) ichida `POST /api/ask`ni ochib, `{"question":"HD-316FN necha litr?"}` yuboring. Standart rejim `data/faq.json`ni o‘qiydi va `REF-01` dalili bilan javob qaytaradi.
+Python 3.11–3.14 ishlaydi. [Swagger UI](http://127.0.0.1:8013/docs)da `POST /api/ask`ga `{"question":"HD-316FN necha litr?"}` yuboring. Standart rejim `data/faq.json` orqali **243 litr** va `FAQ!G6:H6` manbasini ko‘rsatadi.
 
-- **Jonli Google Sheets.** `env.example`dan `.env` yarating. `FAQ_SOURCE=google` va `GOOGLE_SHEETS_ID`ni yozing. `FAQ!B5:J5` sarlavhalari `data/faq.json`ning birinchi qatoriga mos bo‘lsin. Google Sheets API’ni yoqing, service account’ga Viewer ruxsati bering va kerak bo‘lsa `GOOGLE_SERVICE_ACCOUNT_FILE`ni ko‘rsating.
-- **OpenRouter va Instructor.** `LLM_MODE=openrouter`, `OPENROUTER_TOKEN` va `OPENROUTER_MODEL`ni sozlang. Model Python topgan FAQ IDlarini tanlaydi. `lab_sdk.py`da `text`, `stream` va `instructor` rejimlarini sinash mumkin.
-- **Tekshiruv.** `uv run --locked pytest -q` va `uv run --locked ruff check .` buyruqlarini `lesson33-sheets` ichida bajaring. Sinovlar haqiqiy API kalitlarini talab qilmaydi.
+| Fayl | Mas’uliyat |
+| --- | --- |
+| [app/main.py](app/main.py) | Sozlamalarga mos adapterlarni yig‘adi va ulanishlarni ochib-yopadi. |
+| [app/api.py](app/api.py) | JSONni tekshiradi, use case’ni chaqiradi va HTTP javobini tuzadi. |
+| [app/application/ask.py](app/application/ask.py) | Savol → nomzod → tasdiqlangan matn oqimini boshqaradi. |
+| [app/domain/catalog.py](app/domain/catalog.py) | Model kodi indeksi va kalit so‘z qidiruvi. |
+| [app/adapters](app/adapters/) | FAQ satrlarini o‘qish, Google Sheets keshi, OpenRouter va Instructor. |
+| [lab_sdk.py](lab_sdk.py) | SDK bilan matn, oqim va strukturali javob tajribalari. |
+
+- **Jonli Google Sheets.** `env.example`dagi kerakli sozlamalarni `.env`ga qo‘shing. `FAQ_SOURCE=google` va `GOOGLE_SHEETS_ID`ni kiriting. `FAQ!B5:J5` sarlavhalari `data/faq.json`ning birinchi qatoriga mos bo‘lsin. Google Sheets API’ni yoqing va backendning service account’iga Viewer ruxsati bering.
+- **OpenRouter va Instructor.** `LLM_MODE=openrouter`, `OPENROUTER_TOKEN` va `OPENROUTER_MODEL`ni sozlang. Instructor nomzod FAQ IDlarini tekshiradi, use case javob matnini shu satrlardan oladi.
+- **Tekshiruv.** `uv run --locked pytest -q` va `uv run --locked ruff check app tests lab_sdk.py`. Testlar API kalitlarisiz ishlaydi.
