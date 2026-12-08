@@ -34,22 +34,24 @@ class Answer:
 
 class AskFaq:
     def __init__(self, source: CatalogSource, selector: EntrySelector | None = None):
-        self.source = source
-        self.selector = selector
+        self._source = source
+        self._selector = selector
 
     async def execute(self, question: str) -> Answer:
-        catalog = await self.source.get()
+        catalog = await self._source.get()
         result = catalog.search(question)
         if result.status == "needs_model":
             return Answer("needs_model", "Qurilma yorlig‘idagi model kodini yozing.")
 
         entries = result.candidates
-        if entries and self.selector is not None:
-            allowed = {entry.id: entry for entry in entries}
-            ids = await self.selector.select(question, entries)
-            if len(set(ids)) != len(ids) or any(entry_id not in allowed for entry_id in ids):
+        if entries and self._selector is not None:
+            entries_by_id = {entry.id: entry for entry in entries}
+            selected_ids = await self._selector.select(question, entries)
+            if len(set(selected_ids)) != len(selected_ids) or any(
+                entry_id not in entries_by_id for entry_id in selected_ids
+            ):
                 raise ModelUnavailable("The selector returned an invalid FAQ ID.")
-            entries = tuple(allowed[entry_id] for entry_id in ids)
+            entries = tuple(entries_by_id[entry_id] for entry_id in selected_ids)
         if not entries:
             return Answer("not_found", "Bu savolga FAQ jadvalida tasdiqlangan javob topilmadi.")
 
