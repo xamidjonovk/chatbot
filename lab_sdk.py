@@ -6,8 +6,12 @@ from typing import Literal
 from openai import OpenAI
 from pydantic import BaseModel
 
-from app.adapters.openrouter import OPENROUTER_BASE, openrouter_client, structured_client
-from app.adapters.parameters import load_parameters
+from app.modules.faq.openrouter import (
+    OPENROUTER_BASE,
+    load_parameters,
+    openrouter_client,
+    structured_client,
+)
 from app.settings import Settings
 
 
@@ -19,8 +23,7 @@ class Topic(BaseModel):
 async def run_async(settings: Settings, profile: Path, mode: str, question: str) -> None:
     options = load_parameters(profile).request_options()
     messages = [{"role": "user", "content": question}]
-    assert settings.openrouter_token is not None
-    async with openrouter_client(settings.openrouter_token.get_secret_value()) as sdk:
+    async with openrouter_client(settings.require_openrouter_token()) as sdk:
         if mode == "stream":
             stream = await sdk.chat.completions.create(
                 model=settings.openrouter_model, messages=messages, stream=True, **options
@@ -53,9 +56,8 @@ def main() -> None:
         asyncio.run(run_async(settings, args.profile, args.mode, args.question))
         return
 
-    assert settings.openrouter_token is not None
     with OpenAI(
-        api_key=settings.openrouter_token.get_secret_value(),
+        api_key=settings.require_openrouter_token(),
         base_url=OPENROUTER_BASE,
         timeout=20.0,
         max_retries=0,

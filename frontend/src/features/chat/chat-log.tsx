@@ -1,6 +1,7 @@
 import { Bot, Pencil, RotateCcw } from "lucide-react";
 import { AnswerSources } from "./answer-sources";
 import type { AnswerStatus } from "./contract";
+import { QuickQuestions } from "./quick-questions";
 import type { Turn } from "./use-chat";
 
 const REPLY_LABEL: Record<AnswerStatus, string> = {
@@ -23,7 +24,7 @@ function AssistantReply({
 }: ReplyActions & { turn: Turn }) {
   const reply = turn.reply;
   if (reply.kind === "pending") {
-    return <p className="pending">FAQ jadvalidan qidirilyapti…</p>;
+    return <p className="pending">Javob qidirilyapti…</p>;
   }
 
   if (reply.kind === "error") {
@@ -75,8 +76,9 @@ export function ChatLog({
           <span className="empty-icon">
             <Bot size={25} aria-hidden="true" />
           </span>
-          <h2>Qurilmangiz haqida so‘rang</h2>
-          <p>Model kodini yozing yoki namunaviy savollardan birini tanlang.</p>
+          <h3>Qurilmangiz haqida so‘rang</h3>
+          <p>Model kodini kiriting yoki quyidagi savollardan birini tanlang.</p>
+          <QuickQuestions onSelect={onRevise} />
         </div>
       ) : (
         <ol className="turns">

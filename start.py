@@ -9,7 +9,7 @@ import subprocess
 import time
 from contextlib import suppress
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, build_opener
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -67,15 +67,24 @@ def launch(command: list[str], cwd: Path, env: dict[str, str] | None = None) -> 
 def wait_until_ready(name: str, process: subprocess.Popen, url: str) -> None:
     opener = build_opener(ProxyHandler({}))
     deadline = time.monotonic() + 60
+    last_status: int | None = None
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"{name} ishga tushmadi. Yuqoridagi chiqishni tekshiring.")
         try:
             with opener.open(url, timeout=2):
                 return
+        except HTTPError as exc:
+            last_status = exc.code
+            exc.close()
         except (URLError, TimeoutError):
-            time.sleep(0.4)
-    raise RuntimeError(f"{name} 60 soniyada tayyor bo‘lmadi: {url}")
+            pass
+        time.sleep(1)
+    if url == f"{API_URL}/health" and last_status == 503:
+        raise RuntimeError(
+            "FastAPI 60 soniyada FAQ manbasini o‘qiy olmadi. Sozlamalarni tekshiring."
+        )
+    raise RuntimeError(f"{name} 60 soniyada tayyor bo‘lmadi ({url}).")
 
 
 def stop(process: subprocess.Popen) -> None:

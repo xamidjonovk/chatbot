@@ -1,7 +1,46 @@
-from pathlib import Path
-from typing import Literal
+from dataclasses import dataclass
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+MAX_CANDIDATES = 4
+AnswerStatus = Literal["found", "needs_model", "not_found"]
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class Source(BaseModel):
+    id: str
+    model: str
+    cells: str
+    url: str
+    section: str
+
+
+class AnswerResponse(BaseModel):
+    status: AnswerStatus
+    answer: str
+    sources: list[Source]
+
+
+@dataclass(frozen=True)
+class FaqRow:
+    id: str
+    category: str
+    model: str
+    keywords: str
+    question: str
+    answer: str
+    url: str
+    section: str
+    cells: str
+
+
+# Schemas for the optional OpenRouter profiles.
+OPENROUTER_FIELDS = ("top_k", "min_p", "top_a", "repetition_penalty", "reasoning")
 
 
 class Reasoning(BaseModel):
@@ -49,30 +88,11 @@ class Parameters(BaseModel):
             raise ValueError("top_logprobs uchun logprobs=true bo‘lishi kerak.")
         return self
 
-    def request_options(self) -> dict:
-        standard = {
-            "temperature",
-            "top_p",
-            "presence_penalty",
-            "frequency_penalty",
-            "seed",
-            "max_completion_tokens",
-            "max_tokens",
-            "stop",
-            "logit_bias",
-            "logprobs",
-            "top_logprobs",
-            "verbosity",
-        }
-        selected = self.model_dump(exclude_none=True, exclude={"require_parameters"})
-        kwargs = {key: value for key, value in selected.items() if key in standard}
-        extras = {key: value for key, value in selected.items() if key not in standard}
+    def request_options(self) -> dict[str, Any]:
+        options = self.model_dump(exclude_none=True, exclude={"require_parameters"})
+        extra_body = {key: options.pop(key) for key in OPENROUTER_FIELDS if key in options}
         if self.require_parameters:
-            extras["provider"] = {"require_parameters": True}
-        if extras:
-            kwargs["extra_body"] = extras
-        return kwargs
-
-
-def load_parameters(path: Path) -> Parameters:
-    return Parameters.model_validate_json(path.read_text(encoding="utf-8-sig"))
+            extra_body["provider"] = {"require_parameters": True}
+        if extra_body:
+            options["extra_body"] = extra_body
+        return options

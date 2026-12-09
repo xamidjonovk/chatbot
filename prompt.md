@@ -1,5 +1,7 @@
 # Prompt — Artel servis yordamchisini noldan qurish
 
+Bu avvalgi kengaytirilgan mashq topshirig‘i. Hozirgi Excel yordamchisining tuzilmasi va dars tartibi [README.md](README.md)da.
+
 Joriy ish papkasida Codify 33-darsdagi **Artel servis yordamchisi**ni noldan qur. Python backend loyiha ildizida, Next.js frontend `frontend/`da bo‘lsin. Tayyor ilovada foydalanuvchi o‘zbekcha savol yuboradi, javob bilan Excel katagi, FAQ IDsi va bosiladigan rasmiy manba havolasini oladi. Bo‘sh ish papkasidan boshla. Fayllarni shu papkaga yoz, servislarni ishga tushir va natijani tekshir.
 
 ## 1. Tayyor loyiha va ma’lumotlar

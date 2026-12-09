@@ -1,18 +1,17 @@
 import asyncio
 import json
 from collections.abc import Sequence
+from pathlib import Path
 
 import httpx
 import instructor
-from instructor.core.exceptions import InstructorRetryException
+from instructor.core.exceptions import InstructorError, InstructorRetryException
 from openai import APIError, APITimeoutError, AsyncOpenAI, DefaultAsyncHttpxClient
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt
 
-from app.adapters.parameters import Parameters
-from app.application.ask import ModelTimedOut, ModelUnavailable
-from app.domain.catalog import CANDIDATE_LIMIT, Entry
+from app.modules.faq.schemas import MAX_CANDIDATES, FaqRow, Parameters
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 CONCURRENT_SELECTIONS = 8
@@ -25,15 +24,24 @@ SELECTION_INSTRUCTIONS = (
 )
 
 
-class Selection(BaseModel):
+class ModelUnavailable(Exception):
+    """OpenRouter could not return usable FAQ IDs."""
+
+
+class ModelTimedOut(ModelUnavailable):
+    """OpenRouter exceeded its time budget."""
+
+
+class FaqSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    ids: list[str] = Field(max_length=CANDIDATE_LIMIT, description="Mos FAQ IDlari. Topilmasa [].")
+    ids: list[str] = Field(max_length=MAX_CANDIDATES, description="Mos FAQ IDlari. Topilmasa [].")
 
     @field_validator("ids")
     @classmethod
     def only_candidates(cls, ids: list[str], info: ValidationInfo) -> list[str]:
-        allowed = (info.context or {}).get("allowed", ())
-        if len(set(ids)) != len(ids) or any(item not in allowed for item in ids):
+        allowed_ids = (info.context or {}).get("allowed_ids", set())
+        selected = set(ids)
+        if len(selected) != len(ids) or selected - allowed_ids:
             raise ValueError("Faqat berilgan FAQ IDlarini bir martadan tanlang.")
         return ids
 
@@ -61,8 +69,12 @@ def structured_client(sdk: AsyncOpenAI) -> instructor.AsyncInstructor:
     return instructor.from_openai(sdk, mode=instructor.Mode.MD_JSON)
 
 
+def load_parameters(path: Path) -> Parameters:
+    return Parameters.model_validate_json(path.read_text(encoding="utf-8-sig"))
+
+
 def selection_messages(
-    question: str, candidates: Sequence[Entry]
+    question: str, candidates: Sequence[FaqRow]
 ) -> list[ChatCompletionMessageParam]:
     evidence = [
         {"id": entry.id, "model": entry.model, "savol": entry.question, "javob": entry.answer}
@@ -84,8 +96,9 @@ class OpenRouterSelector:
         self._options = parameters.request_options()
         self._slots = asyncio.Semaphore(CONCURRENT_SELECTIONS)
 
-    async def select(self, question: str, candidates: Sequence[Entry]) -> list[str]:
-        allowed = {entry.id for entry in candidates}
+    async def select(self, question: str, candidates: Sequence[FaqRow]) -> list[str]:
+        allowed_ids = {entry.id for entry in candidates}
+        # Retry malformed selections through Instructor so it can send validation feedback.
         retry = AsyncRetrying(
             stop=stop_after_attempt(MAX_VALIDATION_ATTEMPTS),
             retry=retry_if_exception_type(ValueError),
@@ -95,8 +108,8 @@ class OpenRouterSelector:
                 result = await self._client.chat.completions.create(
                     model=self._model,
                     messages=selection_messages(question, candidates),
-                    response_model=Selection,
-                    context={"allowed": allowed},
+                    response_model=FaqSelection,
+                    context={"allowed_ids": allowed_ids},
                     max_retries=retry,
                     **self._options,
                 )
@@ -106,6 +119,6 @@ class OpenRouterSelector:
             if isinstance(exc.__cause__, APITimeoutError):
                 raise ModelTimedOut from exc
             raise ModelUnavailable from exc
-        except APIError as exc:
+        except (APIError, InstructorError) as exc:
             raise ModelUnavailable from exc
         return result.ids

@@ -1,51 +1,32 @@
+import asyncio
+from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from openai import AsyncOpenAI
 
-from app.adapters.catalog_rows import SnapshotCatalog
-from app.adapters.excel import ExcelCatalog
-from app.adapters.openrouter import OpenRouterSelector, openrouter_client
-from app.adapters.parameters import load_parameters
-from app.adapters.sheets import SheetsCatalog
-from app.api import router
-from app.application.ask import AskFaq, CatalogSource
+from app.modules.faq.api import router
+from app.modules.faq.excel import FaqFileError, read_faq
+from app.modules.faq.openrouter import OpenRouterSelector, load_parameters, openrouter_client
+from app.modules.faq.service import AskFaq
 from app.settings import PROJECT_ROOT, Settings
 
 
 def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = None) -> FastAPI:
     config = settings or Settings()
+    excel_path = PROJECT_ROOT / config.faq_excel_path
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        async with AsyncExitStack() as stack:
-            source: CatalogSource
-            if config.faq_source == "google":
-                reader = SheetsCatalog(config.google_sheets_id, config.google_service_account_file)
-                stack.push_async_callback(reader.close)
-                await reader.get()
-                source = reader
-            elif config.faq_source == "excel":
-                source = ExcelCatalog(PROJECT_ROOT / config.faq_excel_path)
-            else:
-                source = SnapshotCatalog(PROJECT_ROOT / "data/faq.json")
-
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with AsyncExitStack() as resources:
             selector = None
             if config.llm_mode == "openrouter":
-                assert config.openrouter_token is not None  # Settings validated the live mode.
-                client = sdk or openrouter_client(config.openrouter_token.get_secret_value())
-                await stack.enter_async_context(client)
-                selector = OpenRouterSelector(
-                    client, config.openrouter_model, load_parameters(config.params_path)
-                )
-
-            app.state.ask_faq = AskFaq(source, selector)
-            app.state.health = {
-                "status": "ok",
-                "faq_source": config.faq_source,
-                "llm_mode": config.llm_mode,
-            }
+                parameters = load_parameters(PROJECT_ROOT / config.params_path)
+                sdk_client = sdk or openrouter_client(config.require_openrouter_token())
+                client = await resources.enter_async_context(sdk_client)
+                selector = OpenRouterSelector(client, config.openrouter_model, parameters)
+            app.state.faq = AskFaq(excel_path, selector)
             yield
 
     app = FastAPI(title="Artel FAQ yordamchisi", lifespan=lifespan)
@@ -56,4 +37,28 @@ def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = No
         allow_headers=["Content-Type"],
     )
     app.include_router(router)
+
+    @app.get("/health/live", tags=["Health"])
+    async def liveness() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get(
+        "/health",
+        tags=["Health"],
+        responses={503: {"description": "FAQ manbasi vaqtincha mavjud emas."}},
+    )
+    async def readiness(response: Response) -> dict[str, str]:
+        response.headers["Cache-Control"] = "no-store"
+        readiness_status = "ok"
+        try:
+            await asyncio.to_thread(read_faq, excel_path)
+        except FaqFileError:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+            readiness_status = "not_ready"
+        return {
+            "status": readiness_status,
+            "faq_source": "excel",
+            "llm_mode": config.llm_mode,
+        }
+
     return app

@@ -15,7 +15,7 @@ export type Turn = {
 const ERROR_MESSAGES: Partial<Record<number, string>> = {
   422: "Savol 1–500 belgidan iborat bo‘lishi kerak.",
   429: "So‘rovlar ko‘p. Birozdan so‘ng qayta urinib ko‘ring.",
-  503: "Excel manbasi vaqtincha o‘qilmadi. Fayl saqlangach qayta urinib ko‘ring.",
+  503: "FAQ manbasi vaqtincha ishlamayapti. Keyinroq qayta urinib ko‘ring.",
   504: "Javob vaqtida kelmadi. Qayta urinib ko‘ring.",
 };
 

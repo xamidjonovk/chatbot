@@ -15,10 +15,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    faq_source: Literal["excel", "snapshot", "google"] = "excel"
     faq_excel_path: Path = PROJECT_ROOT / "data/artel-faq.xlsx"
-    google_sheets_id: str = ""
-    google_service_account_file: Path | None = None
     llm_mode: Literal["local", "openrouter"] = "local"
     openrouter_token: SecretStr | None = None
     openrouter_model: str = "deepseek/deepseek-v4.1-flash-1017"
@@ -27,12 +24,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_config(self) -> "Settings":
-        if self.llm_mode == "openrouter" and (
-            self.openrouter_token is None or not self.openrouter_token.get_secret_value().strip()
-        ):
-            raise ValueError("OpenRouter rejimi uchun OPENROUTER_TOKEN kerak.")
-        if self.faq_source == "google":
-            self.google_sheets_id = self.google_sheets_id.strip()
-            if not self.google_sheets_id:
-                raise ValueError("Google Sheets rejimi uchun GOOGLE_SHEETS_ID kerak.")
+        if self.llm_mode == "openrouter":
+            self.require_openrouter_token()
         return self
+
+    def require_openrouter_token(self) -> str:
+        token = self.openrouter_token.get_secret_value().strip() if self.openrouter_token else ""
+        if not token:
+            raise ValueError("OpenRouter rejimi uchun OPENROUTER_TOKEN kerak.")
+        return token
