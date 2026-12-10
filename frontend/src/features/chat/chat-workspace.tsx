@@ -81,7 +81,7 @@ export function ChatWorkspace() {
         </header>
         <div className="chat-transcript" ref={transcript}>
           <ChatLog turns={turns} isPending={isPending}
-            onRetry={(turn) => void send(turn.question, turn.id)} onRevise={selectQuestion} />
+            onRetry={(turn) => void send(turn.question, turn.id)} onSelectQuestion={selectQuestion} />
         </div>
         <form className="composer" onSubmit={submit} aria-label="Savol yuborish">
           <label className="sr-only" htmlFor="question">Savolingiz</label>

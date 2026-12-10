@@ -1,26 +1,17 @@
-import { Bot, Pencil, RotateCcw } from "lucide-react";
+import { Bot, RotateCcw } from "lucide-react";
 import { AnswerSources } from "./answer-sources";
-import type { AnswerStatus } from "./contract";
 import { QuickQuestions } from "./quick-questions";
 import type { Turn } from "./use-chat";
-
-const REPLY_LABEL: Record<AnswerStatus, string> = {
-  found: "Yordamchi",
-  needs_model: "Model kodi kerak",
-  not_found: "Yordamchi",
-};
 
 type ReplyActions = {
   isPending: boolean;
   onRetry: (turn: Turn) => void;
-  onRevise: (question: string) => void;
 };
 
 function AssistantReply({
   turn,
   isPending,
   onRetry,
-  onRevise,
 }: ReplyActions & { turn: Turn }) {
   const reply = turn.reply;
   if (reply.kind === "pending") {
@@ -47,7 +38,7 @@ function AssistantReply({
   const answer = reply.answer;
   return (
     <div className="reply-body">
-      <p className="reply-label">{REPLY_LABEL[answer.status]}</p>
+      <p className="reply-label">Yordamchi</p>
       <p className="answer-text">{answer.answer}</p>
       <AnswerSources sources={answer.sources} />
       {answer.usage ? (
@@ -61,15 +52,6 @@ function AssistantReply({
       ) : (
         <p className="token-unavailable">Token sarfi ma’lumoti mavjud emas.</p>
       )}
-      {answer.status === "needs_model" ? (
-        <button
-          type="button"
-          className="retry"
-          onClick={() => onRevise(turn.question)}
-        >
-          <Pencil size={15} aria-hidden="true" /> Savolni tahrirlash
-        </button>
-      ) : null}
     </div>
   );
 }
@@ -78,8 +60,8 @@ export function ChatLog({
   turns,
   isPending,
   onRetry,
-  onRevise,
-}: ReplyActions & { turns: Turn[] }) {
+  onSelectQuestion,
+}: ReplyActions & { turns: Turn[]; onSelectQuestion: (question: string) => void }) {
   return (
     <div className="chat-log" role="log" aria-label="Suhbat xabarlari">
       {turns.length === 0 ? (
@@ -89,7 +71,7 @@ export function ChatLog({
           </span>
           <h3>Qurilmangiz haqida so‘rang</h3>
           <p>Model kodini kiriting yoki quyidagi savollardan birini tanlang.</p>
-          <QuickQuestions onSelect={onRevise} />
+          <QuickQuestions onSelect={onSelectQuestion} />
         </div>
       ) : (
         <ol className="turns">
@@ -107,7 +89,6 @@ export function ChatLog({
                   turn={turn}
                   isPending={isPending}
                   onRetry={onRetry}
-                  onRevise={onRevise}
                 />
               </div>
             </li>

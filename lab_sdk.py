@@ -23,7 +23,7 @@ class Topic(BaseModel):
 async def run_async(settings: Settings, profile: Path, mode: str, question: str) -> None:
     options = load_parameters(profile).request_options()
     messages = [{"role": "user", "content": question}]
-    async with openrouter_client(settings.require_openrouter_token()) as sdk:
+    async with openrouter_client(settings.openrouter_token.get_secret_value()) as sdk:
         if mode == "stream":
             stream = await sdk.chat.completions.create(
                 model=settings.openrouter_model, messages=messages, stream=True, **options
@@ -51,13 +51,13 @@ def main() -> None:
     parser.add_argument("--profile", type=Path, default=Path("profiles/catalog.json"))
     parser.add_argument("--mode", choices=["text", "stream", "instructor"], default="text")
     args = parser.parse_args()
-    settings = Settings(llm_mode="openrouter")
+    settings = Settings()
     if args.mode != "text":
         asyncio.run(run_async(settings, args.profile, args.mode, args.question))
         return
 
     with OpenAI(
-        api_key=settings.require_openrouter_token(),
+        api_key=settings.openrouter_token.get_secret_value(),
         base_url=OPENROUTER_BASE,
         timeout=20.0,
         max_retries=0,

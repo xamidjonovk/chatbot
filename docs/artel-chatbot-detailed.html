@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="uz">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artel chatbot — batafsil tizim chizmasi</title>
+<style>
+:root{--ink:#17223a;--muted:#476078;--line:#d7e1ed;--paper:#f2f6fc;--navy:#101d36}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:19px/1.4 "Segoe UI",Arial,sans-serif}
+.poster{width:1600px;margin:auto;padding:36px}
+.hero{border-radius:25px;background:var(--navy);color:#fff;padding:33px 36px;display:flex;align-items:center;justify-content:space-between;gap:30px}
+.eyebrow{font-size:15px;text-transform:uppercase;letter-spacing:.15em;font-weight:750;color:#9ccaff}
+h1{font-size:60px;line-height:1.02;letter-spacing:-.055em;margin:8px 0 10px}
+.hero p{margin:0;color:#d3e4ff;font-size:23px}
+.example{background:#203451;border:1px solid #496387;border-radius:16px;padding:15px 19px;min-width:320px}
+.example strong{font-size:25px;display:block;margin-top:4px}
+.hero .eyebrow,.example strong{color:#e0ecff}
+.band{--accent:#1d5abb;--wash:#e8f3ff;--border:#a6c8f6;margin-top:17px;border:1px solid var(--border);border-radius:19px;background:var(--wash);padding:18px 20px 20px}
+.green{--accent:#0e7159;--wash:#e9f8f0;--border:#aae1cc}
+.purple{--accent:#6036b3;--wash:#f1ebff;--border:#d5c4fc}
+.orange{--accent:#a2461e;--wash:#fff2e5;--border:#f4c9a7}
+.band-title{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 12px;color:var(--accent)}
+h2{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:0}
+.band-title span{font-weight:650;font-size:16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.12fr) 34px minmax(0,1fr);align-items:stretch}
+.row.backend{grid-template-columns:minmax(0,.94fr) 34px minmax(0,1.1fr) 34px minmax(0,1.16fr)}
+.row.ai{grid-template-columns:minmax(0,1.1fr) 34px minmax(0,1.03fr) 34px minmax(0,.98fr)}
+.row.reply{grid-template-columns:minmax(0,1fr) 34px minmax(0,.92fr) 34px minmax(0,1.13fr)}
+.arrow{display:grid;place-items:center;font-size:26px;font-weight:700;color:var(--accent)}
+.card{background:#fff;border:1px solid var(--border);padding:15px 18px;border-radius:13px;min-width:0}
+.card h3{margin:0 0 10px;font-size:24px;letter-spacing:-.035em;line-height:1.1;display:flex;align-items:center;gap:8px}
+.badge{font:700 15px/1 "Segoe UI",Arial,sans-serif;background:var(--wash);color:var(--accent);padding:8px;border-radius:7px}
+.logo{width:25px;height:25px;object-fit:contain;flex:none}
+.logo.dark{padding:2px}
+.excel{display:inline-grid;place-items:center;background:#0d7140;color:white;border-radius:4px;width:25px;height:25px;font-size:16px}
+.card p{margin:5px 0}
+ul{padding-left:21px;margin:8px 0 0}li{margin:5px 0}li::marker{color:var(--accent)}
+code,pre{font-family:"Cascadia Code",Consolas,monospace}code{font-size:.9em;font-weight:600;color:#234769;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#13243b;color:#e5f1ff;border-radius:9px;padding:10px 13px;font-size:15px;line-height:1.35;margin:9px 0 0}
+pre b{color:#9af1d4;font-weight:600}
+.small{font-size:16px;color:var(--muted)}
+.rail{margin:8px 0 -8px;text-align:center;color:#455f7e;font-size:17px;font-weight:700}
+.rail strong{font-size:24px;vertical-align:middle;color:#224d79;margin-right:7px}
+.callout{margin-top:11px;background:var(--wash);color:var(--accent);padding:8px 10px;border-radius:8px;font-size:16px;font-weight:650}
+.subrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.subrow .callout{margin:0}
+.footer{display:grid;grid-template-columns:1.05fr 1fr;gap:14px;margin-top:16px}
+.footer .card{--border:#cad6e7;--accent:#283e60;padding:13px 19px}.footer h3{font-size:21px;margin-bottom:5px}
+.footer p{font-size:16px}
+.footnote{font-size:15px;color:#49627e;margin:11px 4px 0}
+a{color:inherit;text-underline-offset:3px}
+</style>
+<main class="poster" id="poster">
+<header class="hero">
+<div><div class="eyebrow">System design · Batafsil so‘rov oqimi</div><h1>Artel chatbot</h1><p>Brauzerdagi savoldan API javobi, Excel manbasi va token hisobigacha</p></div>
+<div class="example"><div class="eyebrow">Misol savol</div><strong>HD-316FN necha litr?</strong><div>50 ta FAQ satri · 1 ta AI so‘rovi*</div></div>
+</header>
+
+<section class="band">
+<div class="band-title"><h2>A · Brauzer → FastAPI</h2><span>Chegara 1 · Brauzerdan loyiha serveriga</span></div>
+<div class="row">
+<article class="card"><h3><span class="badge">01</span><img class="logo" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMTE5M2I4IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UmVhY3Q8L3RpdGxlPjxwYXRoIGQ9Ik0xNC4yMyAxMi4wMDRhMi4yMzYgMi4yMzYgMCAwIDEtMi4yMzUgMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEtMi4yMzYtMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEgMi4yMzUtMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEgMi4yMzYgMi4yMzZ6bTIuNjQ4LTEwLjY5Yy0xLjM0NiAwLTMuMTA3Ljk2LTQuODg4IDIuNjIyLTEuNzgtMS42NTMtMy41NDItMi42MDItNC44ODctMi42MDItLjQxIDAtLjc4My4wOTMtMS4xMDYuMjc4LTEuMzc1Ljc5My0xLjY4MyAzLjI2NC0uOTczIDYuMzY1QzEuOTggOC45MTcgMCAxMC40MiAwIDEyLjAwNGMwIDEuNTkgMS45OSAzLjA5NyA1LjA0MyA0LjAzLS43MDQgMy4xMTMtLjM5IDUuNTg4Ljk4OCA2LjM4LjMyLjE4Ny42OS4yNzUgMS4xMDIuMjc1IDEuMzQ1IDAgMy4xMDctLjk2IDQuODg4LTIuNjI0IDEuNzggMS42NTQgMy41NDIgMi42MDMgNC44ODcgMi42MDMuNDEgMCAuNzgzLS4wOSAxLjEwNi0uMjc1IDEuMzc0LS43OTIgMS42ODMtMy4yNjMuOTczLTYuMzY1QzIyLjAyIDE1LjA5NiAyNCAxMy41OSAyNCAxMi4wMDRjMC0xLjU5LTEuOTktMy4wOTctNS4wNDMtNC4wMzIuNzA0LTMuMTEuMzktNS41ODctLjk4OC02LjM4LS4zMTgtLjE4NC0uNjg4LS4yNzctMS4wOTItLjI3OHptLS4wMDUgMS4wOXYuMDA2Yy4yMjUgMCAuNDA2LjA0NC41NTguMTI3LjY2Ni4zODIuOTU1IDEuODM1LjczIDMuNzA0LS4wNTQuNDYtLjE0Mi45NDUtLjI1IDEuNDQtLjk2LS4yMzYtMi4wMDYtLjQxNy0zLjEwNy0uNTM0LS42Ni0uOTA1LTEuMzQ1LTEuNzI3LTIuMDM1LTIuNDQ3IDEuNTkyLTEuNDggMy4wODctMi4yOTIgNC4xMDUtMi4yOTV6bS05Ljc3LjAyYzEuMDEyIDAgMi41MTQuODA4IDQuMTEgMi4yOC0uNjg2LjcyLTEuMzcgMS41MzctMi4wMiAyLjQ0Mi0xLjEwNy4xMTctMi4xNTQuMjk4LTMuMTEzLjUzOC0uMTEyLS40OS0uMTk1LS45NjQtLjI1NC0xLjQyLS4yMy0xLjg2OC4wNTQtMy4zMi43MTQtMy43MDcuMTktLjA5LjQtLjEyNy41NjMtLjEzMnptNC44ODIgMy4wNWMuNDU1LjQ2OC45MS45OTIgMS4zNiAxLjU2NC0uNDQtLjAyLS44OS0uMDM0LTEuMzQ1LS4wMzQtLjQ2IDAtLjkxNS4wMS0xLjM2LjAzNC40NC0uNTcyLjg5NS0xLjA5NiAxLjM0NS0xLjU2NXpNMTIgOC4xYy43NCAwIDEuNDc3LjAzNCAyLjIwMi4wOTMuNDA2LjU4Mi44MDIgMS4yMDMgMS4xODMgMS44Ni4zNzIuNjQuNzEgMS4yOSAxLjAxOCAxLjk0Ni0uMzA4LjY1NS0uNjQ2IDEuMzEtMS4wMTMgMS45NS0uMzguNjYtLjc3MyAxLjI4OC0xLjE4IDEuODctLjcyOC4wNjMtMS40NjYuMDk4LTIuMjEuMDk4LS43NCAwLTEuNDc3LS4wMzUtMi4yMDItLjA5My0uNDA2LS41ODItLjgwMi0xLjIwNC0xLjE4My0xLjg2LS4zNzItLjY0LS43MS0xLjI5LTEuMDE4LTEuOTQ2LjMwMy0uNjU3LjY0Ni0xLjMxMyAxLjAxMy0xLjk1NC4zOC0uNjYuNzczLTEuMjg2IDEuMTgtMS44NjguNzI4LS4wNjQgMS40NjYtLjA5OCAyLjIxLS4wOTh6bS0zLjYzNS4yNTRjLS4yNC4zNzctLjQ4Ljc2My0uNzA0IDEuMTYtLjIyNS4zOS0uNDM1Ljc4Mi0uNjM1IDEuMTc0LS4yNjUtLjY1Ni0uNDktMS4zMS0uNjc2LTEuOTQ3LjY0LS4xNSAxLjMxNS0uMjgzIDIuMDE1LS4zODZ6bTcuMjYgMGMuNjk1LjEwMyAxLjM2NS4yMyAyLjAwNi4zODctLjE4LjYzMi0uNDA1IDEuMjgyLS42NiAxLjkzMy0uMi0uMzktLjQxLS43ODMtLjY0LTEuMTc0LS4yMjUtLjM5Mi0uNDY1LS43NzQtLjcwNS0xLjE0NnptMy4wNjMuNjc1Yy40ODQuMTUuOTQ0LjMxNyAxLjM3NS40OTggMS43MzIuNzQgMi44NTIgMS43MDggMi44NTIgMi40NzYtLjAwNS43NjgtMS4xMjUgMS43NC0yLjg1NyAyLjQ3NS0uNDIuMTgtLjg4LjM0Mi0xLjM1NS40OTMtLjI4LS45NTgtLjY0Ni0xLjk1Ni0xLjEtMi45OC40NS0xLjAxNy44MS0yLjAxIDEuMDg1LTIuOTY0em0tMTMuMzk1LjAwNGMuMjc4Ljk2LjY0NSAxLjk1NyAxLjEgMi45OC0uNDUgMS4wMTctLjgxMiAyLjAxLTEuMDg2IDIuOTY0LS40ODQtLjE1LS45NDQtLjMxOC0xLjM3LS41LTEuNzMyLS43MzctMi44NTItMS43MDYtMi44NTItMi40NzQgMC0uNzY4IDEuMTItMS43NDIgMi44NTItMi40NzYuNDItLjE4Ljg4LS4zNDIgMS4zNTYtLjQ5NHptMTEuNjc4IDQuMjhjLjI2NS42NTcuNDkgMS4zMTIuNjc2IDEuOTQ4LS42NC4xNTctMS4zMTYuMjktMi4wMTYuMzkuMjQtLjM3NS40OC0uNzYyLjcwNS0xLjE1OC4yMjUtLjM5LjQzNS0uNzg4LjYzNi0xLjE4em0tOS45NDUuMDJjLjIuMzkyLjQxLjc4My42NCAxLjE3NS4yMy4zOS40NjUuNzcyLjcwNSAxLjE0My0uNjk1LS4xMDItMS4zNjUtLjIzLTIuMDA2LS4zODYuMTgtLjYzLjQwNi0xLjI4Mi42Ni0xLjkzM3pNMTcuOTIgMTYuMzJjLjExMi40OTMuMi45NjguMjU0IDEuNDIzLjIzIDEuODY4LS4wNTQgMy4zMi0uNzE0IDMuNzA4LS4xNDcuMDktLjMzOC4xMjgtLjU2My4xMjgtMS4wMTIgMC0yLjUxNC0uODA3LTQuMTEtMi4yOC42ODYtLjcyIDEuMzctMS41MzYgMi4wMi0yLjQ0IDEuMTA3LS4xMTggMi4xNTQtLjMgMy4xMTMtLjU0em0tMTEuODMuMDFjLjk2LjIzNCAyLjAwNi40MTUgMy4xMDcuNTMyLjY2LjkwNSAxLjM0NSAxLjcyNyAyLjAzNSAyLjQ0Ni0xLjU5NSAxLjQ4My0zLjA5MiAyLjI5NS00LjExIDIuMjk1LS4yMi0uMDA1LS40MDYtLjA1LS41NTMtLjEzMi0uNjY2LS4zOC0uOTU1LTEuODM0LS43My0zLjcwMy4wNTQtLjQ2LjE0Mi0uOTQ0LjI1LTEuNDM4em00LjU2LjY0Yy40NC4wMi44OS4wMzQgMS4zNDUuMDM0LjQ2IDAgLjkxNS0uMDEgMS4zNi0uMDM0LS40NC41NzItLjg5NSAxLjA5NS0xLjM0NSAxLjU2NS0uNDU1LS40Ny0uOTEtLjk5My0xLjM2LTEuNTY1eiIvPjwvc3ZnPg==" alt=""> React · useChat</h3>
+<p>Savol maydoni tozalanadi. Ketayotgan so‘rov borida yangi so‘rov yuborilmaydi.</p>
+<p>Oxirgi 10 tagacha javob olingan juftlik sahifa xotirasidan olinadi.</p>
+<pre>POST /api/ask
+{"question":"HD-316FN necha litr?",
+ "history":[]}</pre></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">02</span><img class="logo" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMTExMTExIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+TmV4dC5qczwvdGl0bGU+PHBhdGggZD0iTTE4LjY2NSAyMS45NzhDMTYuNzU4IDIzLjI1NSAxNC40NjUgMjQgMTIgMjQgNS4zNzcgMjQgMCAxOC42MjMgMCAxMlM1LjM3NyAwIDEyIDBzMTIgNS4zNzcgMTIgMTJjMCAzLjU4My0xLjU3NCA2LjgwMS00LjA2NyA5LjAwMUw5LjIxOSA3LjJINy4ydjkuNTk2aDEuNjE1VjkuMjUxbDkuODUgMTIuNzI3Wm0tMy4zMzItOC41MzMgMS42IDIuMDYxVjcuMmgtMS42djYuMjQ1WiIvPjwvc3ZnPg==" alt=""> Next.js · route.ts</h3>
+<ul><li><code>application/json</code> talab qilinadi.</li><li>Zod savolni <b>1–500 belgi</b>, tarixni <b>0–10 juftlik</b> bo‘yicha tekshiradi.</li><li>So‘rovni <code>CHATBOT_API_URL</code> orqali Python’ga uzatadi.</li><li>50 soniya chegara, bekor qilish signali va <code>no-store</code>.</li></ul></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">03</span><img class="logo" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMDA5Njg4IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+RmFzdEFQSTwvdGl0bGU+PHBhdGggZD0iTTEyIC4wMzg3QzUuMzcyOS4wMzg0LjAwMDMgNS4zOTMxIDAgMTEuOTk4OGMtLjAwMSA2LjYwNjYgNS4zNzIgMTEuOTYyOCAxMiAxMS45NjI1IDYuNjI4LjAwMDMgMTIuMDAxLTUuMzU1OSAxMi0xMS45NjI1LS4wMDAzLTYuNjA1Ny01LjM3MjktMTEuOTYwNC0xMi0xMS45Nm0tLjgyOSA1LjQxNTNoNy41NWwtNy41ODA1IDUuMzI4NGg1LjE4MjhMNS4yNzkgMTguNTQzNnEyLjk0NjYtNi41NDQ0IDUuODkyLTEzLjA4OTYiLz48L3N2Zz4=" alt=""> FastAPI · api.py</h3>
+<pre>POST /api/ask
+Question(question, history)
+→ app.state.faq.execute(...)</pre>
+<p>Pydantic kiruvchi maydonlarni qayta tekshiradi. API yo‘li <code>AskFaq</code> xizmatini chaqiradi.</p></article>
+</div></section>
+<div class="rail"><strong>↓</strong> <code>question + history</code> FAQ xizmatiga o‘tadi</div>
+
+<section class="band green">
+<div class="band-title"><h2>B · Excel → kontekst → so‘rov parametrlari</h2><span>Backend · app/modules/faq</span></div>
+<div class="row backend">
+<article class="card"><h3><span class="badge">04</span><span class="excel" aria-label="Excel">X</span> service.py → excel.py</h3>
+<p><code>asyncio.to_thread(read_faq, ...)</code> har savolda jadvalni o‘qiydi.</p>
+<pre>data/artel-faq.xlsx
+FAQ!B5:J5     sarlavhalar
+FAQ!B6:J500   ma’lumot oralig‘i</pre>
+<ul><li>Majburiy kataklar, takrorlanmagan ID va HTTPS havola tekshiriladi.</li><li>Fayldagi <b>50 satr</b> <code>FaqRow</code> obyektlariga aylanadi. Katak manzili shu yerda hosil bo‘ladi.</li></ul></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">05</span> build_messages()</h3>
+<pre><b>system</b>    Artel yordamchisi qoidalari
+<b>user</b>      {"faq_jadvali":[ ... ]}
+<b>user</b>      oldingi savol ┐
+<b>assistant</b> oldingi javob ┘ × 0–10
+<b>user</b>      joriy savol</pre>
+<p>Har FAQ yozuvidan <code>id, tur, model, savol, javob</code> maydonlari yuboriladi.</p>
+<p>Manba URL va kataklar backendda qoladi. Yo‘riqnoma modeldan jadvalga asoslanishni va ishlatilgan IDlarni qaytarishni so‘raydi.</p></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">06</span> Parameters · profil</h3>
+<p class="small">Faol profil · <code>profiles/catalog.json</code></p>
+<pre>{"temperature": 0.2,
+ "max_completion_tokens": 2048}</pre>
+<p><code>.env</code> model IDsi va API kalitini beradi. <code>Parameters</code> qiymatlarni tekshiradi va berilmaganlarini chiqarib tashlaydi.</p>
+<p class="small"><b>Ixtiyoriy, asosiy JSON maydonlari</b> · <code>top_p, presence_penalty, frequency_penalty, max_tokens, seed, stop, logit_bias, logprobs, top_logprobs, verbosity</code>.</p>
+<p class="small"><b>Ixtiyoriy, SDK’da extra_body orqali</b> · <code>top_k, min_p, top_a, repetition_penalty, reasoning</code> va yoqilgan <code>provider.require_parameters</code>. SDK ularni HTTP JSON’iga qo‘shadi.</p></article>
+</div></section>
+<div class="rail"><strong>↓</strong> <code>messages + model + request_options()</code> Instructor’ga beriladi</div>
+
+<section class="band purple">
+<div class="band-title"><h2>C · Instructor → OpenAI SDK → OpenRouter → DeepSeek</h2><span>Chegara 2 · Loyiha serveridan tashqi AI xizmatiga</span></div>
+<div class="row ai">
+<article class="card"><h3><span class="badge">07</span> Instructor · MD_JSON</h3>
+<p><code>create_with_completion()</code> chaqiriladi.</p>
+<pre>response_model = ModelAnswer
+context = {"allowed_ids": ...}
+max_retries = Tenacity(2 urinish)</pre>
+<ul><li><code>ModelAnswer</code> sxemasidan JSON format yo‘riqnomasini tuzib, model xabarlariga qo‘shadi.</li><li><code>allowed_ids</code> va retry qoidasi Python’da ishlaydi. Modelga JSON format yo‘riqnomasi va FAQ yozuvlarining o‘zi boradi.</li></ul></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">08</span><img class="logo dark" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMTExMTExIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+T3BlbkFJPC90aXRsZT48cGF0aCBkPSJNOS4yMDUgOC42NTh2LTIuMjZjMC0uMTkuMDcyLS4zMzMuMjM4LS40MjhsNC41NDMtMi42MTZjLjYxOS0uMzU3IDEuMzU2LS41MjMgMi4xMTctLjUyMyAyLjg1NCAwIDQuNjYyIDIuMjEyIDQuNjYyIDQuNTY2IDAgLjE2NyAwIC4zNTctLjAyNC41NDdsLTQuNzEtMi43NTlhLjc5Ny43OTcgMCAwMC0uODU2IDBsLTUuOTcgMy40NzN6bTEwLjYwOSA4LjhWMTIuMDZjMC0uMzMzLS4xNDMtLjU3LS40MjktLjczN2wtNS45Ny0zLjQ3MyAxLjk1LTEuMTE4YS40MzMuNDMzIDAgMDEuNDc2IDBsNC41NDMgMi42MTdjMS4zMDkuNzYgMi4xODkgMi4zNzggMi4xODkgMy45NDggMCAxLjgwOC0xLjA3IDMuNDczLTIuNzYgNC4xNjN6TTcuODAyIDEyLjcwM2wtMS45NS0xLjE0MmMtLjE2Ny0uMDk1LS4yMzktLjIzOC0uMjM5LS40MjhWNS44OTljMC0yLjU0NSAxLjk1LTQuNDcyIDQuNTkxLTQuNDcyIDEgMCAxLjkyNy4zMzMgMi43MTIuOTI4TDguMjMgNS4wNjdjLS4yODUuMTY2LS40MjguNDA0LS40MjguNzM3djYuODk4ek0xMiAxNS4xMjhsLTIuNzk1LTEuNTd2LTMuMzNMMTIgOC42NThsMi43OTUgMS41N3YzLjMzTDEyIDE1LjEyOHptMS43OTYgNy4yM2MtMSAwLTEuOTI3LS4zMzItMi43MTItLjkyN2w0LjY4Ni0yLjcxMmMuMjg1LS4xNjYuNDI4LS40MDQuNDI4LS43Mzd2LTYuODk4bDEuOTc0IDEuMTQyYy4xNjcuMDk1LjIzOC4yMzguMjM4LjQyOHY1LjIzM2MwIDIuNTQ1LTEuOTc0IDQuNDcyLTQuNjE0IDQuNDcyem0tNS42MzctNS4zMDNsLTQuNTQ0LTIuNjE3Yy0xLjMwOC0uNzYxLTIuMTg4LTIuMzc4LTIuMTg4LTMuOTQ4QTQuNDgyIDQuNDgyIDAgMDE0LjIxIDYuMzI3djUuNDIzYzAgLjMzMy4xNDMuNTcxLjQyOC43MzhsNS45NDcgMy40NDktMS45NSAxLjExOGEuNDMyLjQzMiAwIDAxLS40NzYgMHptLS4yNjIgMy45Yy0yLjY4OCAwLTQuNjYyLTIuMDIxLTQuNjYyLTQuNTE5IDAtLjE5LjAyNC0uMzguMDQ3LS41N2w0LjY4NiAyLjcxYy4yODYuMTY3LjU3MS4xNjcuODU2IDBsNS45Ny0zLjQ0OHYyLjI2YzAgLjE5LS4wNy4zMzMtLjIzNy40MjhsLTQuNTQzIDIuNjE2Yy0uNjE5LjM1Ny0xLjM1Ni41MjMtMi4xMTcuNTIzem01Ljg5OSAyLjgzYTUuOTQ3IDUuOTQ3IDAgMDA1LjgyNy00Ljc1NkMyMi4yODcgMTguMzM5IDI0IDE1Ljg0IDI0IDEzLjI5NmMwLTEuNjY1LS43MTMtMy4yODItMS45OTgtNC40NDguMTE5LS41LjE5LS45OTkuMTktMS40OTggMC0zLjQwMS0yLjc1OS01Ljk0Ny01Ljk0Ni01Ljk0Ny0uNjQyIDAtMS4yNi4wOTUtMS44OC4zMUE1Ljk2MiA1Ljk2MiAwIDAwMTAuMjA1IDBhNS45NDcgNS45NDcgMCAwMC01LjgyNyA0Ljc1N0MxLjcxMyA1LjQ0NyAwIDcuOTQ1IDAgMTAuNDljMCAxLjY2Ni43MTMgMy4yODMgMS45OTggNC40NDgtLjExOS41LS4xOSAxLS4xOSAxLjQ5OSAwIDMuNDAxIDIuNzU5IDUuOTQ2IDUuOTQ2IDUuOTQ2LjY0MiAwIDEuMjYtLjA5NSAxLjg4LS4zMDlhNS45NiA1Ljk2IDAgMDA0LjE2MiAxLjcxM3oiPjwvcGF0aD48L3N2Zz4=" alt=""> OpenAI SDK · AsyncOpenAI</h3>
+<p>JSON va Bearer sarlavhasini tayyorlaydi. <code>httpx</code> so‘rovni OpenRouter manziliga yuboradi.</p>
+<pre>POST openrouter.ai/api/v1/chat/completions
+Authorization: Bearer &lt;server token&gt;
+{ "model":
+    "deepseek/deepseek-v4.1-flash-1017",
+  "messages": [...],
+  "temperature": 0.2,
+  "max_completion_tokens": 2048 }</pre>
+<p class="small">SDK avtomatik retry’si <code>0</code>. HTTPX vaqt limitlari: odatiy 20 s, ulanish 5 s, pool 3 s.</p></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">09</span><img class="logo" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMjMyNDM5IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+T3BlblJvdXRlcjwvdGl0bGU+PHBhdGggZD0iTTE4LjY1NCAzLjg3YTUuMDg3IDUuMDg3IDAgMTEwIDEwLjE3NEwyMy43IDE5LjA5Yy42NC42NDEuMTg3IDEuNzM3LS43MiAxLjczN0g4LjQ4YTguNDc5IDguNDc5IDAgMDEwLTE2Ljk1OGgxMC4xNzV6TTguNDc5IDcuMjZhNS4wODcgNS4wODcgMCAxMDAgMTAuMTc2IDUuMDg3IDUuMDg3IDAgMDAwLTEwLjE3NXoiPjwvcGF0aD48L3N2Zz4=" alt=""> OpenRouter <span>→</span> <img class="logo" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMzE2YmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+RGVlcFNlZWs8L3RpdGxlPjxwYXRoIGQ9Ik0yMy43NDggNC40ODJjLS4yNTQtLjEyNC0uMzY0LjExMy0uNTEyLjIzNC0uMDUxLjAzOS0uMDk0LjA5LS4xMzcuMTM2LS4zNzIuMzk3LS44MDYuNjU3LTEuMzczLjYyNi0uODI5LS4wNDYtMS41MzcuMjE0LTIuMTYzLjg0OC0uMTMzLS43ODItLjU3NS0xLjI0OC0xLjI0Ny0xLjU0OC0uMzUyLS4xNTYtLjcwOC0uMzExLS45NTUtLjY1LS4xNzItLjI0MS0uMjE5LS41MS0uMzA1LS43NzQtLjA1NS0uMTYtLjExLS4zMjMtLjI5My0uMzUtLjItLjAzMS0uMjc4LjEzNi0uMzU2LjI3Ni0uMzEzLjU3Mi0uNDM0IDEuMjAyLS40MjIgMS44NC4wMjcgMS40MzYuNjMzIDIuNTggMS44MzggMy4zOTMuMTM3LjA5My4xNzIuMTg3LjEyOS4zMjMtLjA4Mi4yOC0uMTguNTUyLS4yNjYuODMzLS4wNTUuMTc5LS4xMzcuMjE3LS4zMjkuMTRhNS41MjYgNS41MjYgMCAwMS0xLjczNi0xLjE4Yy0uODU3LS44MjgtMS42MzEtMS43NDItMi41OTctMi40NThhMTEuMzY1IDExLjM2NSAwIDAwLS42ODktLjQ3MWMtLjk4NS0uOTU3LjEzLTEuNzQzLjM4OC0xLjgzNi4yNy0uMDk4LjA5My0uNDMyLS43NzktLjQyOC0uODcyLjAwNC0xLjY3LjI5NS0yLjY4Ny42ODRhMy4wNTUgMy4wNTUgMCAwMS0uNDY1LjEzNyA5LjU5NyA5LjU5NyAwIDAwLTIuODgzLS4xMDJjLTEuODg1LjIxLTMuMzkgMS4xMDItNC40OTcgMi42MjNDLjA4MiA4LjYwNi0uMjMxIDEwLjY4NC4xNTIgMTIuODVjLjQwMyAyLjI4NCAxLjU2OSA0LjE3NSAzLjM2IDUuNjUzIDEuODU4IDEuNTMzIDMuOTk3IDIuMjg0IDYuNDM4IDIuMTQgMS40ODItLjA4NSAzLjEzMy0uMjg0IDQuOTk0LTEuODYuNDcuMjM0Ljk2Mi4zMjcgMS43OC4zOTcuNjMuMDU5IDEuMjM2LS4wMyAxLjcwNS0uMTI4LjczNS0uMTU2LjY4NC0uODM3LjQxOS0uOTYxLTIuMTU1LTEuMDA0LTEuNjgyLS41OTUtMi4xMTMtLjkyNiAxLjA5Ni0xLjI5NiAyLjc0Ni0yLjY0MiAzLjM5Mi03LjAwMy4wNS0uMzQ3LjAwNy0uNTY1IDAtLjg0NS0uMDA0LS4xNy4wMzUtLjIzNy4yMy0uMjU2YTQuMTczIDQuMTczIDAgMDAxLjU0NS0uNDc1YzEuMzk2LS43NjMgMS45Ni0yLjAxNSAyLjA5My0zLjUxNy4wMi0uMjMtLjAwNC0uNDY3LS4yNDctLjU4OHpNMTEuNTgxIDE4Yy0yLjA4OS0xLjY0Mi0zLjEwMi0yLjE4My0zLjUyLTIuMTYtLjM5Mi4wMjQtLjMyMS40NzEtLjIzNS43NjMuMDkuMjg4LjIwNy40ODYuMzcxLjczOS4xMTQuMTY3LjE5Mi40MTYtLjExMy42MDMtLjY3My40MTYtMS44NDItLjE0LTEuODk3LS4xNjctMS4zNjEtLjgwMi0yLjUtMS44Ni0zLjMwMS0zLjMwNy0uNzc0LTEuMzkzLTEuMjI0LTIuODg3LTEuMjk4LTQuNDgyLS4wMi0uMzg2LjA5My0uNTIyLjQ3Ny0uNTkyYTQuNjk2IDQuNjk2IDAgMDExLjUyOS0uMDM5YzIuMTMyLjMxMiAzLjk0NiAxLjI2NSA1LjQ2OCAyLjc3NC44NjguODYgMS41MjUgMS44ODcgMi4yMDIgMi44OTEuNzIgMS4wNjYgMS40OTQgMi4wODIgMi40OCAyLjkxNC4zNDguMjkyLjYyNS41MTQuODkxLjY3Ny0uODAyLjA5LTIuMTQuMTEtMy4wNTQtLjYxNHptMS02LjQ0YS4zMDYuMzA2IDAgMDEuNDE1LS4yODcuMzAyLjMwMiAwIDAxLjIuMjg4LjMwNi4zMDYgMCAwMS0uMzEuMzA3LjMwMy4zMDMgMCAwMS0uMzA0LS4zMDh6bTMuMTEgMS41OTZjLS4yLjA4MS0uMzk5LjE1MS0uNTkuMTZhMS4yNDUgMS4yNDUgMCAwMS0uNzk4LS4yNTRjLS4yNzQtLjIzLS40Ny0uMzU4LS41NTItLjc1OGExLjczIDEuNzMgMCAwMS4wMTYtLjU4OGMuMDctLjMyNy0uMDA4LS41MzctLjIzOS0uNzI3LS4xODctLjE1Ni0uNDI2LS4xOTktLjY4OC0uMTk5YS41NTkuNTU5IDAgMDEtLjI1NC0uMDc4Yy0uMTEtLjA1NC0uMi0uMTktLjExNC0uMzU4LjAyOC0uMDU0LjE2LS4xODYuMTkyLS4yMS4zNTYtLjIwMi43NjctLjEzNiAxLjE0Ni4wMTYuMzUyLjE0NC42MTguNDA4IDEuMDAxLjc4Mi4zOTEuNDUxLjQ2Mi41NzYuNjg1LjkxNC4xNzYuMjY1LjMzNi41MzcuNDQ1Ljg0OC4wNjcuMTk1LS4wMTkuMzU0LS4yNS40NTJ6Ij48L3BhdGg+PC9zdmc+" alt=""> DeepSeek</h3>
+<p>OpenRouter kalitni tekshiradi va ko‘rsatilgan model uchun so‘rovni mos provayderga yo‘naltiradi.</p>
+<p>Model promptdan javob matni va foydalangan FAQ IDlarini hosil qiladi.</p>
+<pre>ChatCompletion
+  choices[0].message.content
+    '{"answer":"243 litr…",
+      "ids":["REF-01"]}'
+  usage → prompt / completion / total</pre>
+<p class="small">Profil provayderni belgilamagani uchun OpenRouter standart marshrutlashni ishlatadi. <code>require_parameters</code> yoqilsa, parametrlarni qo‘llaydigan provayderlar tanlanadi.</p></article>
+</div>
+<div class="subrow">
+<div class="callout">Butun model bosqichi · 8 tagacha parallel chaqiruv · navbat va urinishlar uchun umumiy 45 s.</div>
+<div class="callout">Qaytish · OpenRouter → SDK’dagi ChatCompletion → Instructor’dagi JSON parser.</div>
+</div>
+</section>
+<div class="rail"><strong>↓</strong> <code>choices[0].message.content + usage</code> tekshirishga qaytadi</div>
+
+<section class="band orange">
+<div class="band-title"><h2>D · Validatsiya → API javobi → chat</h2><span>Manba Excel’dan, token hisobi model provayderidan</span></div>
+<div class="row reply">
+<article class="card"><h3><span class="badge">10</span> Instructor + Pydantic</h3>
+<ul><li>Matndan JSON ajratiladi va <code>ModelAnswer</code> tekshiriladi.</li><li><code>answer</code> 1–3000 belgidan iborat. <code>ids</code> ko‘pi bilan 20 ta, takrorsiz va Excel’dagi ro‘yxatdan bo‘lishi kerak.</li></ul>
+<div class="callout">To‘g‘ri → 11 · <code>(ModelAnswer, completion)</code><br>Validatsiya xatosi ↶ 08 · izoh qo‘shib yana bir urinish<br>Urinish tugasa → 502</div></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">11</span> AskFaq · manba va tokenlar</h3>
+<p><code>REF-01</code> jadvaldan topiladi. Backend uning <code>model, cells, url, section</code> qiymatlarini javobga qo‘shadi.</p>
+<p>Javobda ID bo‘lsa <code>found</code>, ID ro‘yxati bo‘sh bo‘lsa <code>not_found</code> va <code>sources: []</code>.</p>
+<pre>prompt_tokens     → input_tokens
+completion_tokens → output_tokens
+total_tokens      → total_tokens</pre>
+<p class="small">Muvaffaqiyatli retry’dan keyin hisob urinishlarni ham qamrab oladi. Hisob qaytmasa <code>usage</code> qiymati <code>null</code>.</p></article>
+<div class="arrow">→</div>
+<article class="card"><h3><span class="badge">12</span><img class="logo" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMTE5M2I4IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UmVhY3Q8L3RpdGxlPjxwYXRoIGQ9Ik0xNC4yMyAxMi4wMDRhMi4yMzYgMi4yMzYgMCAwIDEtMi4yMzUgMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEtMi4yMzYtMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEgMi4yMzUtMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEgMi4yMzYgMi4yMzZ6bTIuNjQ4LTEwLjY5Yy0xLjM0NiAwLTMuMTA3Ljk2LTQuODg4IDIuNjIyLTEuNzgtMS42NTMtMy41NDItMi42MDItNC44ODctMi42MDItLjQxIDAtLjc4My4wOTMtMS4xMDYuMjc4LTEuMzc1Ljc5My0xLjY4MyAzLjI2NC0uOTczIDYuMzY1QzEuOTggOC45MTcgMCAxMC40MiAwIDEyLjAwNGMwIDEuNTkgMS45OSAzLjA5NyA1LjA0MyA0LjAzLS43MDQgMy4xMTMtLjM5IDUuNTg4Ljk4OCA2LjM4LjMyLjE4Ny42OS4yNzUgMS4xMDIuMjc1IDEuMzQ1IDAgMy4xMDctLjk2IDQuODg4LTIuNjI0IDEuNzggMS42NTQgMy41NDIgMi42MDMgNC44ODcgMi42MDMuNDEgMCAuNzgzLS4wOSAxLjEwNi0uMjc1IDEuMzc0LS43OTIgMS42ODMtMy4yNjMuOTczLTYuMzY1QzIyLjAyIDE1LjA5NiAyNCAxMy41OSAyNCAxMi4wMDRjMC0xLjU5LTEuOTktMy4wOTctNS4wNDMtNC4wMzIuNzA0LTMuMTEuMzktNS41ODctLjk4OC02LjM4LS4zMTgtLjE4NC0uNjg4LS4yNzctMS4wOTItLjI3OHptLS4wMDUgMS4wOXYuMDA2Yy4yMjUgMCAuNDA2LjA0NC41NTguMTI3LjY2Ni4zODIuOTU1IDEuODM1LjczIDMuNzA0LS4wNTQuNDYtLjE0Mi45NDUtLjI1IDEuNDQtLjk2LS4yMzYtMi4wMDYtLjQxNy0zLjEwNy0uNTM0LS42Ni0uOTA1LTEuMzQ1LTEuNzI3LTIuMDM1LTIuNDQ3IDEuNTkyLTEuNDggMy4wODctMi4yOTIgNC4xMDUtMi4yOTV6bS05Ljc3LjAyYzEuMDEyIDAgMi41MTQuODA4IDQuMTEgMi4yOC0uNjg2LjcyLTEuMzcgMS41MzctMi4wMiAyLjQ0Mi0xLjEwNy4xMTctMi4xNTQuMjk4LTMuMTEzLjUzOC0uMTEyLS40OS0uMTk1LS45NjQtLjI1NC0xLjQyLS4yMy0xLjg2OC4wNTQtMy4zMi43MTQtMy43MDcuMTktLjA5LjQtLjEyNy41NjMtLjEzMnptNC44ODIgMy4wNWMuNDU1LjQ2OC45MS45OTIgMS4zNiAxLjU2NC0uNDQtLjAyLS44OS0uMDM0LTEuMzQ1LS4wMzQtLjQ2IDAtLjkxNS4wMS0xLjM2LjAzNC40NC0uNTcyLjg5NS0xLjA5NiAxLjM0NS0xLjU2NXpNMTIgOC4xYy43NCAwIDEuNDc3LjAzNCAyLjIwMi4wOTMuNDA2LjU4Mi44MDIgMS4yMDMgMS4xODMgMS44Ni4zNzIuNjQuNzEgMS4yOSAxLjAxOCAxLjk0Ni0uMzA4LjY1NS0uNjQ2IDEuMzEtMS4wMTMgMS45NS0uMzguNjYtLjc3MyAxLjI4OC0xLjE4IDEuODctLjcyOC4wNjMtMS40NjYuMDk4LTIuMjEuMDk4LS43NCAwLTEuNDc3LS4wMzUtMi4yMDItLjA5My0uNDA2LS41ODItLjgwMi0xLjIwNC0xLjE4My0xLjg2LS4zNzItLjY0LS43MS0xLjI5LTEuMDE4LTEuOTQ2LjMwMy0uNjU3LjY0Ni0xLjMxMyAxLjAxMy0xLjk1NC4zOC0uNjYuNzczLTEuMjg2IDEuMTgtMS44NjguNzI4LS4wNjQgMS40NjYtLjA5OCAyLjIxLS4wOTh6bS0zLjYzNS4yNTRjLS4yNC4zNzctLjQ4Ljc2My0uNzA0IDEuMTYtLjIyNS4zOS0uNDM1Ljc4Mi0uNjM1IDEuMTc0LS4yNjUtLjY1Ni0uNDktMS4zMS0uNjc2LTEuOTQ3LjY0LS4xNSAxLjMxNS0uMjgzIDIuMDE1LS4zODZ6bTcuMjYgMGMuNjk1LjEwMyAxLjM2NS4yMyAyLjAwNi4zODctLjE4LjYzMi0uNDA1IDEuMjgyLS42NiAxLjkzMy0uMi0uMzktLjQxLS43ODMtLjY0LTEuMTc0LS4yMjUtLjM5Mi0uNDY1LS43NzQtLjcwNS0xLjE0NnptMy4wNjMuNjc1Yy40ODQuMTUuOTQ0LjMxNyAxLjM3NS40OTggMS43MzIuNzQgMi44NTIgMS43MDggMi44NTIgMi40NzYtLjAwNS43NjgtMS4xMjUgMS43NC0yLjg1NyAyLjQ3NS0uNDIuMTgtLjg4LjM0Mi0xLjM1NS40OTMtLjI4LS45NTgtLjY0Ni0xLjk1Ni0xLjEtMi45OC40NS0xLjAxNy44MS0yLjAxIDEuMDg1LTIuOTY0em0tMTMuMzk1LjAwNGMuMjc4Ljk2LjY0NSAxLjk1NyAxLjEgMi45OC0uNDUgMS4wMTctLjgxMiAyLjAxLTEuMDg2IDIuOTY0LS40ODQtLjE1LS45NDQtLjMxOC0xLjM3LS41LTEuNzMyLS43MzctMi44NTItMS43MDYtMi44NTItMi40NzQgMC0uNzY4IDEuMTItMS43NDIgMi44NTItMi40NzYuNDItLjE4Ljg4LS4zNDIgMS4zNTYtLjQ5NHptMTEuNjc4IDQuMjhjLjI2NS42NTcuNDkgMS4zMTIuNjc2IDEuOTQ4LS42NC4xNTctMS4zMTYuMjktMi4wMTYuMzkuMjQtLjM3NS40OC0uNzYyLjcwNS0xLjE1OC4yMjUtLjM5LjQzNS0uNzg4LjYzNi0xLjE4em0tOS45NDUuMDJjLjIuMzkyLjQxLjc4My42NCAxLjE3NS4yMy4zOS40NjUuNzcyLjcwNSAxLjE0My0uNjk1LS4xMDItMS4zNjUtLjIzLTIuMDA2LS4zODYuMTgtLjYzLjQwNi0xLjI4Mi42Ni0xLjkzM3pNMTcuOTIgMTYuMzJjLjExMi40OTMuMi45NjguMjU0IDEuNDIzLjIzIDEuODY4LS4wNTQgMy4zMi0uNzE0IDMuNzA4LS4xNDcuMDktLjMzOC4xMjgtLjU2My4xMjgtMS4wMTIgMC0yLjUxNC0uODA3LTQuMTEtMi4yOC42ODYtLjcyIDEuMzctMS41MzYgMi4wMi0yLjQ0IDEuMTA3LS4xMTggMi4xNTQtLjMgMy4xMTMtLjU0em0tMTEuODMuMDFjLjk2LjIzNCAyLjAwNi40MTUgMy4xMDcuNTMyLjY2LjkwNSAxLjM0NSAxLjcyNyAyLjAzNSAyLjQ0Ni0xLjU5NSAxLjQ4My0zLjA5MiAyLjI5NS00LjExIDIuMjk1LS4yMi0uMDA1LS40MDYtLjA1LS41NTMtLjEzMi0uNjY2LS4zOC0uOTU1LTEuODM0LS43My0zLjcwMy4wNTQtLjQ2LjE0Mi0uOTQ0LjI1LTEuNDM4em00LjU2LjY0Yy40NC4wMi44OS4wMzQgMS4zNDUuMDM0LjQ2IDAgLjkxNS0uMDEgMS4zNi0uMDM0LS40NC41NzItLjg5NSAxLjA5NS0xLjM0NSAxLjU2NS0uNDU1LS40Ny0uOTEtLjk5My0xLjM2LTEuNTY1eiIvPjwvc3ZnPg==" alt=""> AnswerResponse → chat</h3>
+<pre>{
+ "status": "found",
+ "answer": "HD 316FN sig‘imi 243 litr.",
+ "sources": [{
+   "id": "REF-01", "model": "HD 316FN",
+   "cells": "FAQ!G6:H6",
+   "url": "https://shop.artelelectronics.com/uz/catalog",
+   "section": "HD 316FN mahsulot kartasi"
+ }],
+ "usage": {"input_tokens":5443,
+           "output_tokens":132, "total_tokens":5575}
+}</pre>
+<p class="small">FastAPI → Next.js’da Zod tekshiruvi → React’da matn, manba havolasi, katak va token hisobi.</p></article>
+</div></section>
+
+<section class="footer">
+<article class="card"><h3>Ishga tushish va tekshiruv</h3><p><code>lifespan</code> profilni yuklaydi, bitta async SDK klientini ochadi, <code>AskFaq</code>ni <code>app.state</code>ga ulaydi va yopilishda klientni yopadi.</p><p><code>/health/live</code> HTTP server holatinigina, <code>/health</code> Excel o‘qilishini tekshiradi.</p></article>
+<article class="card"><h3>Xato bo‘lganda</h3><p><b>415</b> — JSON turi xato · <b>422</b> — savol yoki tarix xato · <b>503</b> — Excel xato · <b>502</b> — model/validatsiya xatosi · <b>504</b> — vaqt tugadi. Chat xabar va «Qayta urinish» tugmasini ko‘rsatadi.</p></article>
+</section>
+<p class="footnote">* Asosiy oqim bir urinish bilan chizilgan. JSON izoh uchun qisqartirilgan, tokenlar jonli tekshiruvdan olingan. Tashqi yo‘naltirish va protokol · <a href="https://openrouter.ai/docs/guides/routing/provider-selection">OpenRouter Provider Routing</a> · <a href="https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion">Chat Completions</a></p>
+</main>
+</html>
+

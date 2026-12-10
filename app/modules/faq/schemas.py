@@ -3,8 +3,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-MAX_CANDIDATES = 4
-AnswerStatus = Literal["found", "needs_model", "not_found"]
+AnswerStatus = Literal["found", "not_found"]
 
 
 class Question(BaseModel):
@@ -45,7 +44,6 @@ class FaqRow:
     id: str
     category: str
     model: str
-    keywords: str
     question: str
     answer: str
     url: str
@@ -53,7 +51,7 @@ class FaqRow:
     cells: str
 
 
-# Schemas for the optional OpenRouter profiles.
+# Schemas for OpenRouter profiles.
 OPENROUTER_FIELDS = ("top_k", "min_p", "top_a", "repetition_penalty", "reasoning")
 
 

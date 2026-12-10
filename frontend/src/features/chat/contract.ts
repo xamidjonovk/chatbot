@@ -1,7 +1,7 @@
 export const QUESTION_MAX_LENGTH = 500;
 export type ChatTurn = { question: string; answer: string };
 
-export type AnswerStatus = "found" | "needs_model" | "not_found";
+export type AnswerStatus = "found" | "not_found";
 
 export type AnswerSource = {
   id: string;

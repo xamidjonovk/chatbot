@@ -16,6 +16,7 @@ from app.settings import PROJECT_ROOT, Settings
 
 EXCEL_PATH = PROJECT_ROOT / "data/artel-faq.xlsx"
 QUESTION = {"question": "HD-316FN necha litr?"}
+TEST_TOKEN = "test-key"
 
 pytestmark = pytest.mark.anyio
 
@@ -26,7 +27,10 @@ def anyio_backend():
 
 
 @asynccontextmanager
-async def running_client(settings: Settings, *, sdk=None) -> AsyncIterator[httpx.AsyncClient]:
+async def running_client(settings: Settings, respond) -> AsyncIterator[httpx.AsyncClient]:
+    sdk = openrouter_client(
+        TEST_TOKEN, http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    )
     app = create_app(settings, sdk=sdk)
     transport = httpx.ASGITransport(app=app)
     async with (
@@ -36,10 +40,44 @@ async def running_client(settings: Settings, *, sdk=None) -> AsyncIterator[httpx
         yield client
 
 
+def catalog_reply(request: httpx.Request) -> httpx.Response:
+    payload = json.loads(request.content)
+    evidence, _ = json.JSONDecoder().raw_decode(payload["messages"][1]["content"])
+    row = next(row for row in evidence["faq_jadvali"] if row["id"] == "REF-01")
+    return completion(payload["model"], row["javob"], [row["id"]])
+
+
+def completion(model: str, answer: str, ids: list[str], *, usage=None) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "id": "mock",
+            "object": "chat.completion",
+            "created": 0,
+            "model": model,
+            "usage": usage,
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {
+                        "role": "assistant",
+                        "content": json.dumps({"answer": answer, "ids": ids}, ensure_ascii=False),
+                    },
+                }
+            ],
+        },
+    )
+
+
 @pytest.fixture
-async def client():
-    settings = Settings(_env_file=None, llm_mode="local")
-    async with running_client(settings) as test_client:
+def settings():
+    return Settings(_env_file=None, openrouter_token=TEST_TOKEN)
+
+
+@pytest.fixture
+async def client(settings):
+    async with running_client(settings, catalog_reply) as test_client:
         yield test_client
 
 
@@ -51,34 +89,6 @@ def excel_copy(tmp_path: Path) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("question", "status", "entry", "text"),
-    [
-        ("HD-316FN necha litr?", "found", "REF-01", "243 litr"),
-        ("HD276FN necha litr?", "found", "REF-02", "212 litr"),
-        ("TC100P siqish taymeri qancha?", "found", "WAS-01", "5 daqiqa"),
-        ("TC100(P) siqish taymeri qancha?", "found", "WAS-01", "5 daqiqa"),
-        ("C2600 HEPA filtr bormi?", "found", "VAC-02", "HEPA"),
-        ("Artel servis telefon raqami", "found", "SVC-01", "148-88-88"),
-        ("Artel servis soat 8 da ochiqmi?", "found", "SVC-02", "08:00"),
-        ("Royal SHD WH 1,5 necha litr?", "found", "WHT-01", "50 litr"),
-        ("Vesta MK-10 da nechta gaz konforkasi bor?", "found", "RNG-02", "3 ta gaz"),
-        ("Muzlatgich necha litr?", "needs_model", None, "model kodini"),
-        ("XYZ-999 necha litr?", "not_found", None, "topilmadi"),
-        ("HD-316FN E22 xato kodi", "not_found", None, "topilmadi"),
-    ],
-)
-async def test_local_answers(client, question, status, entry, text):
-    response = await client.post("/api/ask", json={"question": question})
-    assert response.status_code == 200, response.text
-    data = response.json()
-    assert data["status"] == status
-    assert text in data["answer"]
-    assert [source["id"] for source in data["sources"]] == ([entry] if entry else [])
-    if entry:
-        assert data["sources"][0]["url"].startswith("https://")
-
-
-@pytest.mark.parametrize(
     "payload", [{"question": "   "}, {"question": "x" * 501}, {}, {**QUESTION, "extra": 1}]
 )
 async def test_question_validation(client, payload):
@@ -86,32 +96,32 @@ async def test_question_validation(client, payload):
     assert response.status_code == 422
 
 
-async def test_health_checks_excel_readiness_and_recovers(tmp_path):
+async def test_health_checks_excel_readiness_and_recovers(tmp_path, settings):
     path = tmp_path / "faq.xlsx"
-    settings = Settings(_env_file=None, faq_excel_path=path, llm_mode="local")
+    settings.faq_excel_path = path
 
-    async with running_client(settings) as client:
+    async with running_client(settings, catalog_reply) as client:
         liveness = await client.get("/health/live")
         assert liveness.status_code == 200
         assert liveness.json() == {"status": "ok"}
         health = await client.get("/health")
         assert health.status_code == 503
-        assert health.json() == {"status": "not_ready", "faq_source": "excel", "llm_mode": "local"}
+        assert health.json() == {"status": "not_ready", "faq_source": "excel"}
         assert health.headers["cache-control"] == "no-store"
         assert (await client.post("/api/ask", json=QUESTION)).status_code == 503
 
         copyfile(EXCEL_PATH, path)
         health = await client.get("/health")
         assert health.status_code == 200
-        assert health.json() == {"status": "ok", "faq_source": "excel", "llm_mode": "local"}
+        assert health.json() == {"status": "ok", "faq_source": "excel"}
         assert (await client.post("/api/ask", json=QUESTION)).status_code == 200
 
 
-async def test_excel_save_updates_answer_and_reference_without_restart(excel_copy):
-    settings = Settings(_env_file=None, faq_excel_path=excel_copy, llm_mode="local")
+async def test_excel_save_updates_answer_and_reference_without_restart(excel_copy, settings):
+    settings.faq_excel_path = excel_copy
     updated = "HD 316FN sig‘imi 243 litr. Mahsulot Eco-Frost tizimiga ega."
 
-    async with running_client(settings) as client:
+    async with running_client(settings, catalog_reply) as client:
         original = (await client.post("/api/ask", json=QUESTION)).json()
         assert original["sources"][0]["cells"] == "FAQ!G6:H6"
 
@@ -136,46 +146,27 @@ async def test_excel_save_updates_answer_and_reference_without_restart(excel_cop
         assert (await client.post("/api/ask", json=QUESTION)).json() == original
 
 
-async def test_instructor_retries_invalid_id_and_answer_comes_from_the_catalog():
+async def test_instructor_retries_invalid_id_and_answer_comes_from_the_catalog(settings):
     requests = []
 
     def respond(request):
         payload = json.loads(request.content)
         requests.append(payload)
         assert request.url.path == "/api/v1/chat/completions"
-        assert request.headers["Authorization"] == "Bearer test-key"
+        assert request.headers["Authorization"] == f"Bearer {TEST_TOKEN}"
         if len(requests) == 1:
             # Instructor appends formatting instructions after our evidence.
             evidence, _ = json.JSONDecoder().raw_decode(payload["messages"][1]["content"])
             assert any(item["id"] == "REF-01" for item in evidence["faq_jadvali"])
-        content = (
-            '{"answer":"243 litr","ids":["other-row"]}'
-            if len(requests) == 1
-            else '{"answer":"243 litr","ids":["REF-01"]}'
-        )
-        return httpx.Response(
-            200,
-            json={
-                "id": "mock",
-                "object": "chat.completion",
-                "created": 0,
-                "model": payload["model"],
-                "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
-                "choices": [
-                    {
-                        "index": 0,
-                        "finish_reason": "stop",
-                        "message": {"role": "assistant", "content": content},
-                    },
-                ],
-            },
+        entry_id = "other-row" if len(requests) == 1 else "REF-01"
+        return completion(
+            payload["model"],
+            "243 litr",
+            [entry_id],
+            usage={"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
         )
 
-    config = Settings(_env_file=None, llm_mode="openrouter", openrouter_token="test-key")
-    sdk = openrouter_client(
-        "test-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
-    )
-    async with running_client(config, sdk=sdk) as client:
+    async with running_client(settings, respond) as client:
         assert (await client.get("/health")).status_code == 200
         assert not requests
 
@@ -192,7 +183,7 @@ async def test_instructor_retries_invalid_id_and_answer_comes_from_the_catalog()
 
 
 @pytest.mark.parametrize(("failure", "status"), [(429, 502), ("timeout", 504)])
-async def test_upstream_network_failures_are_not_retried(failure, status):
+async def test_upstream_network_failures_are_not_retried(failure, status, settings):
     attempts = []
 
     def respond(request):
@@ -201,55 +192,30 @@ async def test_upstream_network_failures_are_not_retried(failure, status):
             raise httpx.ReadTimeout("private provider error", request=request)
         return httpx.Response(429, json={"error": {"message": "private provider error"}})
 
-    config = Settings(_env_file=None, llm_mode="openrouter", openrouter_token="test-key")
-    sdk = openrouter_client(
-        "test-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
-    )
-    async with running_client(config, sdk=sdk) as client:
+    async with running_client(settings, respond) as client:
         response = await client.post("/api/ask", json=QUESTION)
         assert response.status_code == status, response.text
         assert "private provider error" not in response.text
         assert len(attempts) == 1
 
 
-async def test_model_receives_conversation_and_excel_rows():
+async def test_model_receives_conversation_and_excel_rows(settings):
     requests = []
 
     def respond(request):
         payload = json.loads(request.content)
         evidence, _ = json.JSONDecoder().raw_decode(payload["messages"][1]["content"])
         requests.append((evidence, payload["messages"]))
-        return httpx.Response(
-            200,
-            json={
-                "id": "mock",
-                "object": "chat.completion",
-                "created": 0,
-                "model": payload["model"],
-                "choices": [
-                    {
-                        "index": 0,
-                        "finish_reason": "stop",
-                        "message": {
-                            "role": "assistant",
-                            "content": '{"answer":"Shivaki 6403-E modeli mavjud.","ids":["RNG-01"]}',
-                        },
-                    }
-                ],
-            },
-        )
+        return completion(payload["model"], "Shivaki 6403-E modeli mavjud.", ["RNG-01"])
 
-    config = Settings(_env_file=None, llm_mode="openrouter", openrouter_token="test-key")
-    sdk = openrouter_client(
-        "test-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
-    )
     history = [{"question": "Shivaki gaz plitasi haqida ma’lumot ber", "answer": "Qaysi model?"}]
-    async with running_client(config, sdk=sdk) as client:
+    async with running_client(settings, respond) as client:
         response = await client.post(
             "/api/ask", json={"question": "Qanaqa modellar bor?", "history": history}
         )
         assert response.status_code == 200
         assert response.json()["sources"][0]["id"] == "RNG-01"
+        assert response.json()["usage"] is None
         evidence, messages = requests[0]
         assert any(row["id"] == "RNG-01" for row in evidence["faq_jadvali"])
         # Instructor may combine adjacent user messages before sending them.

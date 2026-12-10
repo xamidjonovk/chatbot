@@ -23,7 +23,7 @@ const sourceSchema = z.object({
 });
 
 const answerSchema: z.ZodType<Answer> = z.object({
-  status: z.enum(["found", "needs_model", "not_found"]),
+  status: z.enum(["found", "not_found"]),
   answer: z.string().min(1),
   sources: z.array(sourceSchema),
   usage: z.object({

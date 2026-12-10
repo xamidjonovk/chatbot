@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,7 +8,7 @@ from openai import AsyncOpenAI
 
 from app.modules.faq.api import router
 from app.modules.faq.excel import FaqFileError, read_faq
-from app.modules.faq.openrouter import OpenRouterSelector, load_parameters, openrouter_client
+from app.modules.faq.openrouter import OpenRouterChat, load_parameters, openrouter_client
 from app.modules.faq.service import AskFaq
 from app.settings import PROJECT_ROOT, Settings
 
@@ -19,14 +19,11 @@ def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = No
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with AsyncExitStack() as resources:
-            selector = None
-            if config.llm_mode == "openrouter":
-                parameters = load_parameters(PROJECT_ROOT / config.params_path)
-                sdk_client = sdk or openrouter_client(config.require_openrouter_token())
-                client = await resources.enter_async_context(sdk_client)
-                selector = OpenRouterSelector(client, config.openrouter_model, parameters)
-            app.state.faq = AskFaq(excel_path, selector)
+        parameters = load_parameters(PROJECT_ROOT / config.params_path)
+        sdk_client = sdk or openrouter_client(config.openrouter_token.get_secret_value())
+        async with sdk_client as client:
+            chat = OpenRouterChat(client, config.openrouter_model, parameters)
+            app.state.faq = AskFaq(excel_path, chat)
             yield
 
     app = FastAPI(title="Artel FAQ yordamchisi", lifespan=lifespan)
@@ -58,7 +55,6 @@ def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = No
         return {
             "status": readiness_status,
             "faq_source": "excel",
-            "llm_mode": config.llm_mode,
         }
 
     return app

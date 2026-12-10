@@ -37,14 +37,14 @@ class ModelTimedOut(ModelUnavailable):
     """OpenRouter exceeded its time budget."""
 
 
-class FaqSelection(BaseModel):
+class ModelAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer: str = Field(min_length=1, max_length=3000)
     ids: list[str] = Field(max_length=20, description="Javobda foydalanilgan FAQ IDlari.")
 
     @field_validator("ids")
     @classmethod
-    def only_candidates(cls, ids: list[str], info: ValidationInfo) -> list[str]:
+    def only_known_ids(cls, ids: list[str], info: ValidationInfo) -> list[str]:
         allowed_ids = (info.context or {}).get("allowed_ids", set())
         selected = set(ids)
         if len(selected) != len(ids) or selected - allowed_ids:
@@ -79,8 +79,8 @@ def load_parameters(path: Path) -> Parameters:
     return Parameters.model_validate_json(path.read_text(encoding="utf-8-sig"))
 
 
-def selection_messages(
-    question: str, candidates: Sequence[FaqRow], history: Sequence[ChatTurn] = ()
+def build_messages(
+    question: str, rows: Sequence[FaqRow], history: Sequence[ChatTurn]
 ) -> list[ChatCompletionMessageParam]:
     evidence = [
         {
@@ -90,7 +90,7 @@ def selection_messages(
             "savol": entry.question,
             "javob": entry.answer,
         }
-        for entry in candidates
+        for entry in rows
     ]
     messages: list[ChatCompletionMessageParam] = [
         {"role": "system", "content": SELECTION_INSTRUCTIONS},
@@ -109,18 +109,18 @@ def selection_messages(
     return messages
 
 
-class OpenRouterSelector:
+class OpenRouterChat:
     def __init__(self, sdk: AsyncOpenAI, model: str, parameters: Parameters):
         self._client = structured_client(sdk)
         self._model = model
         self._options = parameters.request_options()
         self._slots = asyncio.Semaphore(CONCURRENT_SELECTIONS)
 
-    async def select(
-        self, question: str, candidates: Sequence[FaqRow], history: Sequence[ChatTurn] = ()
-    ) -> tuple[FaqSelection, TokenUsage | None]:
-        allowed_ids = {entry.id for entry in candidates}
-        # Retry malformed selections through Instructor so it can send validation feedback.
+    async def answer(
+        self, question: str, rows: Sequence[FaqRow], history: Sequence[ChatTurn]
+    ) -> tuple[ModelAnswer, TokenUsage | None]:
+        allowed_ids = {row.id for row in rows}
+        # Instructor sends validation feedback when the model returns an invalid answer.
         retry = AsyncRetrying(
             stop=stop_after_attempt(MAX_VALIDATION_ATTEMPTS),
             retry=retry_if_exception_type(ValueError),
@@ -129,8 +129,8 @@ class OpenRouterSelector:
             async with asyncio.timeout(SELECTION_TIMEOUT), self._slots:
                 result, completion = await self._client.chat.completions.create_with_completion(
                     model=self._model,
-                    messages=selection_messages(question, candidates, history),
-                    response_model=FaqSelection,
+                    messages=build_messages(question, rows, history),
+                    response_model=ModelAnswer,
                     context={"allowed_ids": allowed_ids},
                     max_retries=retry,
                     **self._options,

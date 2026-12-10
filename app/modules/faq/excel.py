@@ -49,8 +49,8 @@ def _read_rows(sheet) -> list[FaqRow]:
         if all(cell is None or cell == "" for cell in cells):
             continue
 
-        fields = cells[:8]
-        reviewed_on = cells[8]
+        entry_id, category, model, _, question, answer, url, section, reviewed_on = cells
+        fields = (entry_id, category, model, question, answer, url, section)
         has_review_date = isinstance(reviewed_on, date) or (
             isinstance(reviewed_on, str) and bool(reviewed_on.strip())
         )
@@ -59,7 +59,7 @@ def _read_rows(sheet) -> list[FaqRow]:
             or not has_review_date
         ):
             raise FaqFileError(f"FAQ jadvalidagi {row_number}-satr to‘liq emas.")
-        entry_id, category, model, keywords, question, answer, url, section = (
+        entry_id, category, model, question, answer, url, section = (
             cell.strip() for cell in fields
         )
         if entry_id in used_ids:
@@ -71,7 +71,6 @@ def _read_rows(sheet) -> list[FaqRow]:
                 id=entry_id,
                 category=category,
                 model=model,
-                keywords=keywords,
                 question=question,
                 answer=answer,
                 url=url,
