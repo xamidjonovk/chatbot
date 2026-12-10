@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await askBackend(question.data.question, request.signal);
+  const result = await askBackend(question.data.question, question.data.history, request.signal);
   if (!result.ok) {
     return Response.json(
       { error: "answer_unavailable" },

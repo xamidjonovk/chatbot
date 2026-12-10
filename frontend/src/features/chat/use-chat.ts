@@ -46,7 +46,17 @@ export function useChat() {
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({
+          question,
+          history: turns
+            .filter((turn) => (retryId === undefined || turn.id < retryId) && turn.reply.kind === "answer")
+            .slice(-10)
+            .flatMap((turn) =>
+              turn.reply.kind === "answer"
+                ? [{ question: turn.question, answer: turn.reply.answer.answer }]
+                : [],
+            ),
+        }),
         signal: request.signal,
       });
       if (response.ok) {

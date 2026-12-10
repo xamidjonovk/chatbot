@@ -1,13 +1,17 @@
 import "server-only";
 
 import { z } from "zod";
-import { QUESTION_MAX_LENGTH, type Answer } from "./contract";
+import { QUESTION_MAX_LENGTH, type Answer, type ChatTurn } from "./contract";
 
 const DEFAULT_BACKEND = "http://127.0.0.1:8013";
 const BACKEND_TIMEOUT_MS = 50_000;
 
 export const questionSchema = z.strictObject({
   question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH),
+  history: z.array(z.strictObject({
+    question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH),
+    answer: z.string().trim().min(1).max(3000),
+  })).max(10).default([]),
 });
 
 const sourceSchema = z.object({
@@ -22,6 +26,11 @@ const answerSchema: z.ZodType<Answer> = z.object({
   status: z.enum(["found", "needs_model", "not_found"]),
   answer: z.string().min(1),
   sources: z.array(sourceSchema),
+  usage: z.object({
+    input_tokens: z.number().int().nonnegative(),
+    output_tokens: z.number().int().nonnegative(),
+    total_tokens: z.number().int().nonnegative(),
+  }).nullable().optional(),
 });
 
 type BackendResult =
@@ -30,6 +39,7 @@ type BackendResult =
 
 export async function askBackend(
   question: string,
+  history: ChatTurn[],
   requestSignal: AbortSignal,
 ): Promise<BackendResult> {
   const deadline = AbortSignal.timeout(BACKEND_TIMEOUT_MS);
@@ -38,7 +48,7 @@ export async function askBackend(
     const response = await fetch(new URL("/api/ask", base), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, history }),
       cache: "no-store",
       signal: AbortSignal.any([requestSignal, deadline]),
       redirect: "error",

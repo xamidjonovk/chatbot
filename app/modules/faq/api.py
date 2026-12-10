@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["FAQ"])
 async def ask(data: Question, request: Request) -> AnswerResponse:
     faq: AskFaq = request.app.state.faq
     try:
-        return await faq.execute(data.question)
+        return await faq.execute(data.question, data.history)
     except FaqFileError as exc:
         raise HTTPException(503, "FAQ manbasini o‘qib bo‘lmadi.") from exc
     except ModelTimedOut as exc:

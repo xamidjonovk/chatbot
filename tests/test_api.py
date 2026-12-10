@@ -146,9 +146,13 @@ async def test_instructor_retries_invalid_id_and_answer_comes_from_the_catalog()
         assert request.headers["Authorization"] == "Bearer test-key"
         if len(requests) == 1:
             # Instructor appends formatting instructions after our evidence.
-            evidence, _ = json.JSONDecoder().raw_decode(payload["messages"][-1]["content"])
-            assert [item["id"] for item in evidence["variantlar"]] == ["REF-01"]
-        content = '{"ids":["other-row"]}' if len(requests) == 1 else '{"ids":["REF-01"]}'
+            evidence, _ = json.JSONDecoder().raw_decode(payload["messages"][1]["content"])
+            assert any(item["id"] == "REF-01" for item in evidence["faq_jadvali"])
+        content = (
+            '{"answer":"243 litr","ids":["other-row"]}'
+            if len(requests) == 1
+            else '{"answer":"243 litr","ids":["REF-01"]}'
+        )
         return httpx.Response(
             200,
             json={
@@ -156,6 +160,7 @@ async def test_instructor_retries_invalid_id_and_answer_comes_from_the_catalog()
                 "object": "chat.completion",
                 "created": 0,
                 "model": payload["model"],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
                 "choices": [
                     {
                         "index": 0,
@@ -178,8 +183,11 @@ async def test_instructor_retries_invalid_id_and_answer_comes_from_the_catalog()
         assert result.status_code == 200, result.text
         assert result.json()["sources"][0]["cells"] == "FAQ!G6:H6"
         assert "243 litr" in result.json()["answer"]
-        missing = await client.post("/api/ask", json={"question": "XYZ-999 hajmi qancha?"})
-        assert missing.json()["status"] == "not_found"
+        assert result.json()["usage"] == {
+            "input_tokens": 240,
+            "output_tokens": 60,
+            "total_tokens": 300,
+        }
         assert len(requests) == 2
 
 
@@ -202,6 +210,53 @@ async def test_upstream_network_failures_are_not_retried(failure, status):
         assert response.status_code == status, response.text
         assert "private provider error" not in response.text
         assert len(attempts) == 1
+
+
+async def test_model_receives_conversation_and_excel_rows():
+    requests = []
+
+    def respond(request):
+        payload = json.loads(request.content)
+        evidence, _ = json.JSONDecoder().raw_decode(payload["messages"][1]["content"])
+        requests.append((evidence, payload["messages"]))
+        return httpx.Response(
+            200,
+            json={
+                "id": "mock",
+                "object": "chat.completion",
+                "created": 0,
+                "model": payload["model"],
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {
+                            "role": "assistant",
+                            "content": '{"answer":"Shivaki 6403-E modeli mavjud.","ids":["RNG-01"]}',
+                        },
+                    }
+                ],
+            },
+        )
+
+    config = Settings(_env_file=None, llm_mode="openrouter", openrouter_token="test-key")
+    sdk = openrouter_client(
+        "test-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    )
+    history = [{"question": "Shivaki gaz plitasi haqida ma’lumot ber", "answer": "Qaysi model?"}]
+    async with running_client(config, sdk=sdk) as client:
+        response = await client.post(
+            "/api/ask", json={"question": "Qanaqa modellar bor?", "history": history}
+        )
+        assert response.status_code == 200
+        assert response.json()["sources"][0]["id"] == "RNG-01"
+        evidence, messages = requests[0]
+        assert any(row["id"] == "RNG-01" for row in evidence["faq_jadvali"])
+        # Instructor may combine adjacent user messages before sending them.
+        assert history[0]["question"] in messages[1]["content"]
+        assert messages[2] == {"role": "assistant", "content": history[0]["answer"]}
+        assert messages[-1]["role"] == "user"
+        assert "Qanaqa modellar bor?" in messages[-1]["content"]
 
 
 def test_profile_passes_provider_extensions_separately():

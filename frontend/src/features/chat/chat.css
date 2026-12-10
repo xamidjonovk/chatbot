@@ -75,6 +75,12 @@ html:has(.chat-dialog[open]) { overflow: hidden; }
 .reply-body, .pending { min-width: 0; padding: 10px 12px; border: 1px solid #dfe6db; border-radius: 4px 14px 14px; background: #fff; }
 .reply-label, .sources-heading { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .answer-text, .pending { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.token-usage, .token-unavailable { margin-top: 12px; color: var(--muted); font-size: 12px; }
+.token-usage summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font-weight: 650; }
+.token-usage summary::before { content: "▸"; margin-right: 6px; }
+.token-usage[open] summary::before { content: "▾"; }
+.token-usage p { margin: 0 0 4px; }
+.token-usage small { display: block; margin-top: 8px; line-height: 1.4; }
 .answer-sources { border-top: 1px solid #dfe6db; margin-top: 9px; padding-top: 8px; }
 .source { display: flex; align-items: start; gap: 8px; padding-top: 5px; }
 .source-icon { padding-top: 4px; color: var(--accent); }

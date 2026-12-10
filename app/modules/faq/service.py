@@ -5,7 +5,14 @@ from pathlib import Path
 
 from app.modules.faq.excel import read_faq
 from app.modules.faq.openrouter import ModelUnavailable, OpenRouterSelector
-from app.modules.faq.schemas import MAX_CANDIDATES, AnswerResponse, AnswerStatus, FaqRow, Source
+from app.modules.faq.schemas import (
+    MAX_CANDIDATES,
+    AnswerResponse,
+    AnswerStatus,
+    ChatTurn,
+    FaqRow,
+    Source,
+)
 
 GENERAL_MODEL = "UMUMIY"
 MODEL_CODE_PARTS = re.compile(r"[a-z]+|[0-9]+")
@@ -42,8 +49,28 @@ class AskFaq:
         self.excel_path = excel_path
         self.selector = selector
 
-    async def execute(self, question: str) -> AnswerResponse:
+    async def execute(self, question: str, history: list[ChatTurn] | None = None) -> AnswerResponse:
         rows = await asyncio.to_thread(read_faq, self.excel_path)
+        if self.selector is not None:
+            result, usage = await self.selector.select(question, rows, history or [])
+            rows_by_id = {row.id: row for row in rows}
+            if len(set(result.ids)) != len(result.ids) or set(result.ids) - rows_by_id.keys():
+                raise ModelUnavailable("The model returned unknown or duplicate FAQ IDs.")
+            return AnswerResponse(
+                status="found" if result.ids else "not_found",
+                answer=result.answer,
+                usage=usage,
+                sources=[
+                    Source(
+                        id=row.id,
+                        model=row.model,
+                        cells=row.cells,
+                        url=row.url,
+                        section=row.section,
+                    )
+                    for row in (rows_by_id[entry_id] for entry_id in result.ids)
+                ],
+            )
         status, candidates = find_answers(question, rows)
         if status == "needs_model":
             return AnswerResponse(
@@ -51,13 +78,6 @@ class AskFaq:
                 answer="Qurilma yorlig‘idagi model kodini savolingizga qo‘shing.",
                 sources=[],
             )
-
-        if candidates and self.selector is not None:
-            selected_ids = await self.selector.select(question, candidates)
-            rows_by_id = {row.id: row for row in candidates}
-            if len(set(selected_ids)) != len(selected_ids) or set(selected_ids) - rows_by_id.keys():
-                raise ModelUnavailable("The model returned unknown or duplicate FAQ IDs.")
-            candidates = [rows_by_id[entry_id] for entry_id in selected_ids]
 
         if not candidates:
             return AnswerResponse(

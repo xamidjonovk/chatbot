@@ -10,6 +10,13 @@ AnswerStatus = Literal["found", "needs_model", "not_found"]
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    history: list["ChatTurn"] = Field(default_factory=list, max_length=10)
+
+
+class ChatTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)]
 
 
 class Source(BaseModel):
@@ -20,10 +27,17 @@ class Source(BaseModel):
     section: str
 
 
+class TokenUsage(BaseModel):
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    total_tokens: int = Field(ge=0)
+
+
 class AnswerResponse(BaseModel):
     status: AnswerStatus
     answer: str
     sources: list[Source]
+    usage: TokenUsage | None = None
 
 
 @dataclass(frozen=True)

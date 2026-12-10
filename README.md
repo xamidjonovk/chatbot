@@ -22,7 +22,7 @@ uv run --no-project start.py
 | [schemas.py](app/modules/faq/schemas.py) | Savol, Excel satri va javobda qaysi maydonlar borligini belgilaydi. |
 | [main.py](app/main.py) | FastAPI’ni ishga tushiradi va chatga Excel fayli manzilini beradi. |
 
-Excelni o‘qishdan boshlash uchun `excel.py`dagi `read_faq()`ni oching. Keyin `service.py`dagi `find_answers()`ni o‘qing. U model kodi bo‘yicha satrlarni ajratadi va savolga eng mos kalit so‘zlar bor satrlarni qaytaradi.
+Excelni o‘qishdan boshlash uchun `excel.py`dagi `read_faq()`ni oching. Keyin `service.py`dagi `execute()` va `openrouter.py`dagi `selection_messages()`ni o‘qing. So‘nggi funksiya jadval va suhbat xabarlaridan modelga yuboriladigan kontekstni tayyorlaydi.
 
 ## Excel bilan mashq
 
@@ -35,7 +35,13 @@ Excelni o‘qishdan boshlash uchun `excel.py`dagi `read_faq()`ni oching. Keyin `
 
 ## Ixtiyoriy OpenRouter mashqi
 
-Darsni API kalitisiz boshlash uchun `LLM_MODE=local` ishlating. OpenRouter mashqi uchun [env.example](env.example)dagi `LLM_MODE=openrouter`, `OPENROUTER_TOKEN` va `OPENROUTER_MODEL`ni sozlang. [openrouter.py](app/modules/faq/openrouter.py) Excel qidiruvidan chiqqan nomzodlar orasidan ID tanlatadi. Model sozlamalari sxemasi `schemas.py` oxirida. [lab_sdk.py](lab_sdk.py) bilan matn, oqim va strukturali javobni alohida mashq qilish mumkin.
+Darsni API kalitisiz boshlash uchun `LLM_MODE=local` ishlating. Bu rejim har savolni alohida kalit so‘zlar orqali qidiradi. Suhbatlashuvchi AI uchun `LLM_MODE=openrouter`, `OPENROUTER_TOKEN` va `OPENROUTER_MODEL`ni sozlang. [openrouter.py](app/modules/faq/openrouter.py) modelga Excel satrlari va oxirgi 10 ta muvaffaqiyatli savol-javobni yuboradi. Model javob va unga asos bo‘lgan satr IDlarini qaytaradi. Manba havolalari Excel’dan olinadi. Tarix sahifa xotirasida turadi va yangi suhbat boshlanganida tozalanadi.
+
+Har bir so‘rovda kontekst qayta yig‘iladi. Avval yo‘riqnoma va Excel’dagi `FAQ!B6:J500` oralig‘idan o‘qilgan satrlarning ID, tur, model, savol va javob maydonlari beriladi. Keyin oldingi savollar `user`, javoblar `assistant` xabari sifatida qo‘shiladi. Oxirida yangi savol yuboriladi. Jadval fayli o‘zi yuborilmaydi, Python uni matnga aylantiradi. IDlar Excel’dagi manbani ko‘rsatish uchun ishlatiladi.
+
+Hozir jadvalning barcha o‘qilgan satrlari har safar yuboriladi. Tarix 10 ta savol-javob bilan cheklangan, undan oldingi xabarlar modelga uzatilmaydi. Bu qisqartirish xulosa yaratmaydi. Jadval kattalashsa kontekst hajmi va xarajat oshadi, modelning kontekst limitiga ham sig‘masligi mumkin. RAG va kontekstni siqish keyingi darslarda qo‘shilishi mumkin.
+
+Har bir AI javobi ostida **Token sarfi**ni oching. Kirish — so‘rovga kirgan tokenlar, model javobi — hosil qilingan tokenlar, jami esa umumiy hisob. Kontekstga yo‘riqnoma, jadval, tarix, joriy savol va Instructor qo‘shgan format ko‘rsatmalari kiradi. Modelga qarab javob tokenlariga ichki fikrlash tokenlari ham kirishi mumkin. Instructor qayta urinsa, urinishlarning tokenlari yig‘iladi. Lokal rejimda yoki provayder bu ma’lumotni qaytarmasa, token soni mavjud bo‘lmaydi.
 
 ## Tekshiruv
 

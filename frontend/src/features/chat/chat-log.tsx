@@ -5,9 +5,9 @@ import { QuickQuestions } from "./quick-questions";
 import type { Turn } from "./use-chat";
 
 const REPLY_LABEL: Record<AnswerStatus, string> = {
-  found: "FAQ javobi",
+  found: "Yordamchi",
   needs_model: "Model kodi kerak",
-  not_found: "Javob topilmadi",
+  not_found: "Yordamchi",
 };
 
 type ReplyActions = {
@@ -50,6 +50,17 @@ function AssistantReply({
       <p className="reply-label">{REPLY_LABEL[answer.status]}</p>
       <p className="answer-text">{answer.answer}</p>
       <AnswerSources sources={answer.sources} />
+      {answer.usage ? (
+        <details className="token-usage">
+          <summary>Token sarfi</summary>
+          <p>Kirish (kontekst) — {answer.usage.input_tokens.toLocaleString("uz-UZ")} token</p>
+          <p>Model javobi — {answer.usage.output_tokens.toLocaleString("uz-UZ")} token</p>
+          <p>Jami — {answer.usage.total_tokens.toLocaleString("uz-UZ")} token</p>
+          <small>Qayta urinish bo‘lsa, uning tokenlari ham hisobga kiradi.</small>
+        </details>
+      ) : (
+        <p className="token-unavailable">Token sarfi ma’lumoti mavjud emas.</p>
+      )}
       {answer.status === "needs_model" ? (
         <button
           type="button"
