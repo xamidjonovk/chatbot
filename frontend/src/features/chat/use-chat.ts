@@ -23,23 +23,41 @@ const UNAVAILABLE = "Hozir javob olib bo‘lmadi. Qayta urinib ko‘ring.";
 
 export function useChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const latestTurns = useRef<Turn[]>([]);
   const currentRequest = useRef<AbortController | null>(null);
   const nextId = useRef(0);
 
   useEffect(() => () => currentRequest.current?.abort(), []);
 
-  async function send(question: string, retryId?: number): Promise<void> {
-    if (currentRequest.current) return;
+  function updateTurns(update: (items: Turn[]) => Turn[]) {
+    latestTurns.current = update(latestTurns.current);
+    setTurns(latestTurns.current);
+  }
+
+  async function send(
+    question: string,
+    { retryId, signal }: { retryId?: number; signal?: AbortSignal } = {},
+  ): Promise<Answer | undefined> {
+    if (currentRequest.current || signal?.aborted) return;
 
     const id = retryId ?? ++nextId.current;
+    const previousTurns = latestTurns.current;
     const request = new AbortController();
     currentRequest.current = request;
     const pending: Turn = { id, question, reply: { kind: "pending" } };
-    setTurns((items) =>
+    updateTurns((items) =>
       retryId === undefined
         ? [...items, pending]
         : items.map((turn) => (turn.id === id ? pending : turn)),
     );
+
+    function cancel() {
+      request.abort();
+      if (currentRequest.current !== request) return;
+      currentRequest.current = null;
+      updateTurns(() => previousTurns);
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
 
     let reply: Turn["reply"];
     try {
@@ -48,7 +66,7 @@ export function useChat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question,
-          history: turns
+          history: previousTurns
             .filter((turn) => (retryId === undefined || turn.id < retryId) && turn.reply.kind === "answer")
             .slice(-10)
             .flatMap((turn) =>
@@ -70,20 +88,23 @@ export function useChat() {
       }
     } catch {
       reply = { kind: "error", message: UNAVAILABLE };
+    } finally {
+      signal?.removeEventListener("abort", cancel);
     }
 
     if (currentRequest.current === request && !request.signal.aborted) {
       currentRequest.current = null;
-      setTurns((items) =>
+      updateTurns((items) =>
         items.map((turn) => (turn.id === id ? { ...turn, reply } : turn)),
       );
+      return reply.kind === "answer" ? reply.answer : undefined;
     }
   }
 
   function reset() {
     currentRequest.current?.abort();
     currentRequest.current = null;
-    setTurns([]);
+    updateTurns(() => []);
   }
 
   return {

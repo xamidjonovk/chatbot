@@ -59,12 +59,13 @@ function AssistantReply({
 export function ChatLog({
   turns,
   isPending,
+  showSuggestions,
   onRetry,
   onSelectQuestion,
-}: ReplyActions & { turns: Turn[]; onSelectQuestion: (question: string) => void }) {
+}: ReplyActions & { turns: Turn[]; showSuggestions: boolean; onSelectQuestion: (question: string) => void }) {
   return (
     <div className="chat-log" role="log" aria-label="Suhbat xabarlari">
-      {turns.length === 0 ? (
+      {turns.length === 0 && showSuggestions ? (
         <div className="empty-state">
           <span className="empty-icon">
             <Bot size={25} aria-hidden="true" />

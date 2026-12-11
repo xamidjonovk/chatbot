@@ -12,6 +12,33 @@ uv run --no-project start.py
 
 [Saytni oching](http://127.0.0.1:3000) va **HD-316FN necha litr?** deb so‘rang. Javobda **243 litr** va `FAQ!G6:H6` chiqadi. **Ctrl+C** ikki servisni to‘xtatadi.
 
+## Ovozli savol va qo‘ng‘iroq
+
+- **Ovozli savol.** Chatda mikrofonni bosing, ruxsat bering va «Tinglanmoqda…» chiqqach gapiring. Yozuvni tugatish tugmasi savolni yuboradi. Javob matni chatda chiqadi va ovozda ijro etiladi.
+- **Qo‘ng‘iroq.** Chatdagi **Ovozli qo‘ng‘iroq** tugmasini bosing. Alohida panelda taymer va suhbatning joriy holati ko‘rinadi. Gap tugagach savol avtomatik yuboriladi, javob tugagach mikrofon yana tinglaydi. Qizil tugma qo‘ng‘iroqni tugatadi.
+
+Chrome yoki Edge’da `localhost` yoki HTTPS orqali oching. Model va ishchi fayllar [frontend/speech-assets](frontend/speech-assets/README.md) papkasida, STT va TTS alohida kataloglarga joylangan. Boshqa mos papkani ishlatish uchun `frontend/.env.local` faylida `LOCAL_SPEECH_WEB_DIR`ga uning to‘liq yo‘lini yozing.
+
+Next.js model fayllarini brauzerga uzatadi. O‘zbekcha nutqni TinyASR va Silero VAD taniydi. Gapiring Edge v2 INT8 Web Worker’da javob audiosini yaratadi, tayyor bo‘laklar ketma-ket ijro etiladi. Modellar ovozli rejimda yuklanib, sahifa davomida qayta ishlatiladi. FastAPI FAQ uchun savol matni va suhbat tarixini oladi. Mikrofon audiosi brauzerda qoladi.
+
+Talaffuz qoidasi katalog va FAQ manbalaridagi model kodlarini TTS uchun harfma-harf va raqamma-raqam o‘qiladigan matnga aylantiradi. Masalan, `TC100P` ovozda «te se bir nol nol pe» bo‘ladi va chat matnida `TC100P` shaklida qoladi.
+
+Gapiring by Gapi, an adaptation of Kyutai Pocket TTS, CC BY 4.0. [Gapiring litsenziyasi](frontend/speech-assets/assets/tts/LICENSE) · [TinyASR litsenziyasi](frontend/speech-assets/LICENSE-tinyasr.txt)
+
+## Telegram bot
+
+Bot shaxsiy chatda matnli savolga matn, ovozli savolga matn va ovozli javob qaytaradi. `OPENROUTER_TOKEN` bilan birga `.env` faylida `TELEGRAM_BOT_TOKEN`ni kiriting. Node.js 22+, `uv` va PATH orqali `ffmpeg` kerak. Loyiha ildizida ishga tushiring.
+
+```powershell
+uv run --locked --extra bot python -m app.modules.bot
+```
+
+Bot long polling bilan ishlaydi. Token boshqa polling jarayonida ishlatilmasligi kerak. `/reset` shaxsiy suhbat tarixini tozalaydi. Har bir chatning oxirgi 10 ta savol-javobi `data/telegram-history.sqlite3` faylida saqlanadi. Ovozli xabar 60 soniya va 2 MB bilan cheklangan. Fayl yo‘lini `TELEGRAM_HISTORY_PATH` bilan o‘zgartirish mumkin.
+
+Ovoz Telegram va bot serveri orqali o‘tadi. Serverda mavjud TinyASR WASM va Gapiring Edge v2 fayllari ishlatiladi. Bir vaqtning o‘zida STT va TTS ishlari navbatga qo‘yiladi. FAQ javobi OpenRouter orqali yaratiladi. Bu bot ovozli xabarlar bilan muloqot qiladi.
+
+Sayt HTTPS orqali nashr qilingan bo‘lsa, uning manzilini `TELEGRAM_MINI_APP_URL`ga yozish `/start` xabariga saytni ochadigan **Ovozli qo‘ng‘iroq** tugmasini qo‘shadi. Qo‘ng‘iroq saytning Mini App ko‘rinishida ishlaydi va mikrofon ruxsati hamda qurilma imkoniyatlariga bog‘liq. Mini App’dagi chat tarixi Telegram bot tarixidan alohida.
+
 ## Kodni qayerdan o‘qish kerak?
 
 | Fayl | Nima qiladi? |
@@ -22,6 +49,9 @@ uv run --no-project start.py
 | [schemas.py](app/modules/faq/schemas.py) | Savol, Excel satri va javobda qaysi maydonlar borligini belgilaydi. |
 | [openrouter.py](app/modules/faq/openrouter.py) | Modelga yuboriladigan xabarlarni yig‘adi, javob IDlarini tekshiradi va token hisobini oladi. |
 | [main.py](app/main.py) | FastAPI, OpenRouter klienti va FAQ xizmatini ulaydi. |
+| [voice-conversation.ts](frontend/src/features/speech/voice-conversation.ts) | Nutqni tanish, FAQ javobi va ovoz sintezi navbatini boshqaradi. |
+| [spoken-answer.ts](frontend/src/features/speech/spoken-answer.ts) | Model kodlari uchun TTS talaffuzini tayyorlaydi. |
+| [bot](app/modules/bot/__main__.py) | Telegram xabarlari, tarix va serverdagi nutq modellarini ulaydi. |
 
 Excelni o‘qishdan boshlash uchun `excel.py`dagi `read_faq()`ni oching. Keyin `service.py`dagi `execute()` va `openrouter.py`dagi `build_messages()`ni o‘qing. So‘nggi funksiya jadval va suhbat xabarlaridan modelga yuboriladigan kontekstni tayyorlaydi.
 
